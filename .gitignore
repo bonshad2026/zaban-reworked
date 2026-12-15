@@ -1,0 +1,17 @@
+.venv/
+__pycache__/
+*.py[cod]
+.env
+.ai.env
+node_modules/
+dist/
+*.sqlite3
+*.sqlite3-*
+zaban-rework-local-ca.crt
+/liara-*.wav
+/liara-*.mp3
+/liara-*.pcm
+/speech.mp3
+/speech.pcm
+/output.mp3
+/test.json

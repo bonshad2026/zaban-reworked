@@ -1,0 +1,12 @@
+{
+    auto_https disable_redirects
+    skip_install_trust
+    default_sni {$ZABAN_LAN_IP}
+}
+
+https://{$ZABAN_LAN_IP}:8444 {
+    tls internal
+    reverse_proxy frontend:80 {
+        header_down Set-Cookie "^(.+)$" "$1; Secure"
+    }
+}
