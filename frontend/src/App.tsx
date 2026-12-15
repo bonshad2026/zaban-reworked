@@ -1,15 +1,18 @@
 import { useEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
-import Conversation from './Conversation';
+import { Evaluations, SessionRoom } from './Sessions';
 import Icon from './Icon';
 import { api } from './api';
 import './style.css';
 
 type User = { username: string };
+const sidebarMedia = '(min-width: 768px)';
+const wideMedia = '(min-width: 1024px)';
 
 export default function App() {
   const [user, setUser] = useState<User | null>();
   const [page, setPage] = useState<'chat' | 'evaluation'>('chat');
+  const [reviewId, setReviewId] = useState<number | null>(null);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [dark, setDark] = useState(() => {
@@ -25,14 +28,42 @@ export default function App() {
     <Icon name={dark ? 'sun' : 'moon'} />
   </button>;
   const [menuOpen, setMenuOpen] = useState(false);
+  const [sidebar, setSidebar] = useState(() => matchMedia(sidebarMedia).matches);
+  const [wide, setWide] = useState(() => matchMedia(wideMedia).matches);
+  const [compactPreference, setCompactPreference] = useState<boolean | null>(null);
+  const compact = compactPreference ?? !wide;
   const drawer = useRef<HTMLDialogElement>(null);
 
+  useEffect(() => {
+    const sidebarQuery = matchMedia(sidebarMedia);
+    const wideQuery = matchMedia(wideMedia);
+    function updateLayout() {
+      if (sidebarQuery.matches) {
+        drawer.current?.close();
+        setMenuOpen(false);
+      }
+      setSidebar(sidebarQuery.matches);
+      setWide(wideQuery.matches);
+    }
+    sidebarQuery.addEventListener('change', updateLayout);
+    wideQuery.addEventListener('change', updateLayout);
+    return () => {
+      sidebarQuery.removeEventListener('change', updateLayout);
+      wideQuery.removeEventListener('change', updateLayout);
+    };
+  }, []);
+
   function openMenu() {
+    if (sidebar) {
+      setCompactPreference(!compact);
+      return;
+    }
     drawer.current?.showModal();
     setMenuOpen(true);
   }
 
   function selectPage(next: 'chat' | 'evaluation') {
+    setReviewId(null);
     setPage(next);
     drawer.current?.close();
   }
@@ -53,6 +84,7 @@ export default function App() {
         body: JSON.stringify(Object.fromEntries(fields)),
       }));
       setPage('chat');
+      setReviewId(null);
     } catch (reason) {
       setError(reason instanceof Error && reason.message === '401'
         ? 'نام کاربری یا رمز عبور درست نیست.' : 'ورود انجام نشد. دوباره تلاش کنید.');
@@ -83,33 +115,41 @@ export default function App() {
       </form>
     </main>
   );
-  return (
-    <div className="shell">
-      <header className="topbar">
-        <button className="icon-button" aria-label="باز کردن منو" aria-controls="dashboard-menu" aria-haspopup="dialog" aria-expanded={menuOpen} onClick={openMenu}><Icon name="menu" /></button>
-        <h1>{page === 'chat' ? 'مکالمه' : 'ارزیابی'}</h1>
-        {themeButton}
-      </header>
-      <dialog id="dashboard-menu" ref={drawer} className="drawer" aria-labelledby="drawer-title"
-        onClose={() => setMenuOpen(false)} onClick={event => { if (event.target === event.currentTarget) event.currentTarget.close(); }}>
+  const menu = (
         <div className="drawer-body">
           <div className="drawer-head">
             <span className="brand-mark"><Icon name="wave" /></span>
-            <strong id="drawer-title">زبان</strong>
-            <button className="icon-button" aria-label="بستن منو" onClick={() => drawer.current?.close()}><Icon name="close" /></button>
+            <strong id="drawer-title" className="menu-label">زبان</strong>
+            {!sidebar && <button className="icon-button" aria-label="بستن منو" onClick={() => drawer.current?.close()}><Icon name="close" /></button>}
           </div>
           <nav aria-label="منوی اصلی">
-            <button aria-current={page === 'chat' ? 'page' : undefined} onClick={() => selectPage('chat')}><Icon name="chat" /> مکالمه</button>
-            <button aria-current={page === 'evaluation' ? 'page' : undefined} onClick={() => selectPage('evaluation')}><Icon name="chart" /> ارزیابی</button>
+            <button aria-label="مکالمه" title={sidebar && compact ? 'مکالمه' : undefined} aria-current={page === 'chat' ? 'page' : undefined} onClick={() => selectPage('chat')}><Icon name="chat" /><span className="menu-label">مکالمه</span></button>
+            <button aria-label="ارزیابی" title={sidebar && compact ? 'ارزیابی' : undefined} aria-current={page === 'evaluation' ? 'page' : undefined} onClick={() => selectPage('evaluation')}><Icon name="chart" /><span className="menu-label">ارزیابی</span></button>
           </nav>
           <div className="drawer-account">
-            <span className="account-name"><Icon name="user" /> <bdi>{user.username}</bdi></span>
+            <span className="account-name menu-label"><Icon name="user" /> <bdi>{user.username}</bdi></span>
             <button className="icon-button" aria-label="خروج" onClick={logout}><Icon name="logout" /></button>
           </div>
         </div>
-      </dialog>
-      {error && <p role="alert">{error}</p>}
-      {page === 'chat' ? <Conversation /> : <main aria-label="ارزیابی" />}
+  );
+  return (
+    <div className="shell">
+      <header className="topbar">
+        <button type="button" className="icon-button" aria-label={sidebar ? (compact ? 'نمایش متن منو' : 'نمایش فقط آیکن‌های منو') : 'باز کردن منو'}
+          aria-controls="dashboard-menu" aria-haspopup={sidebar ? undefined : 'dialog'} aria-expanded={sidebar ? !compact : menuOpen} onClick={openMenu}><Icon name="menu" /></button>
+        <h1>{page === 'chat' ? 'مکالمه' : 'ارزیابی'}</h1>
+        {themeButton}
+      </header>
+      <div className="shell-layout">
+        {sidebar ? <aside id="dashboard-menu" className={compact ? 'sidebar sidebar-compact' : 'sidebar'} aria-labelledby="drawer-title">{menu}</aside>
+          : <dialog id="dashboard-menu" ref={drawer} className="drawer" aria-labelledby="drawer-title"
+            onClose={() => setMenuOpen(false)} onClick={event => { if (event.target === event.currentTarget) event.currentTarget.close(); }}>{menu}</dialog>}
+        <div className="shell-content">
+          {error && <p role="alert">{error}</p>}
+          {page === 'chat' ? <SessionRoom key={reviewId ?? 'current'} reviewId={reviewId} back={() => selectPage('evaluation')} />
+            : <Evaluations open={id => { setReviewId(id); setPage('chat'); }} />}
+        </div>
+      </div>
     </div>
   );
 }

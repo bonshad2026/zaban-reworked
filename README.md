@@ -59,7 +59,10 @@ set `ZABAN_SECURE_COOKIE=1` on the HTTPS backend.
 The conversation saves text and recorded audio per account. A recording
 can be previewed, discarded, or sent. Microphone access needs localhost
 or trusted HTTPS, including when testing from a phone. The evaluation
-page is empty. New text and successfully transcribed audio messages receive
+page lists saved reports for conversations and opens their message history. New sessions
+finish after at least 60 seconds of accepted learner recordings. Typed turns and waiting do
+not consume this budget. The final recording is kept whole.
+New text and successfully transcribed audio messages receive
 text-only replies when AI credentials are configured.
 
 Set `AI_PROVIDER` (`openai` for compatible gateways or `anthropic`),

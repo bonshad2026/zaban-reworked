@@ -48,16 +48,21 @@ def aligner(language):
         return aligners[language]
 
 
-def transcribe(data: bytes):
-    import numpy as np
-    import whisperx
+def decode_audio(data: bytes):
     from imageio_ffmpeg import get_ffmpeg_exe
 
-    pcm = subprocess.run(
+    return subprocess.run(
         [get_ffmpeg_exe(), "-v", "error", "-protocol_whitelist", "pipe", "-i", "pipe:0", "-t", "65", "-vn", "-ac", "1",
          "-ar", "16000", "-f", "s16le", "pipe:1"],
         input=data, stdout=subprocess.PIPE, stderr=subprocess.PIPE, check=True, timeout=30,
     ).stdout
+
+
+def transcribe(data: bytes):
+    import numpy as np
+    import whisperx
+
+    pcm = decode_audio(data)
     audio = np.frombuffer(pcm, dtype="<i2").astype(np.float32) / 32768
     if not audio.size:
         raise ValueError("Empty audio")

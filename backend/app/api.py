@@ -1,16 +1,20 @@
 import hashlib
 import os
 import secrets
+import subprocess
 import time
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
+from starlette.concurrency import run_in_threadpool
 from pydantic import BaseModel, Field
 from pwdlib import PasswordHash
-from sqlalchemy import select
-from sqlalchemy.orm import Session as OrmSession
+from sqlalchemy import select, update
+from sqlalchemy.orm import Session as OrmSession, object_session
 
-from .db import AIReply, LoginSession, Message, ReplySpeech, Session, Transcription, User
+from .db import AIReply, ConversationSession, ConversationVoiceClock, LoginSession, Message, ReplySpeech, Session, SessionMessage, Transcription, User
+from .speech import decode_audio
+from .evaluation import closing_reply_pending
 from .tts import media_type as reply_audio_type
 
 router = APIRouter(prefix="/api")
@@ -20,6 +24,7 @@ cookie_name = "zaban_rework_session"
 session_seconds = 8 * 60 * 60
 audio_limit = 8 * 1024 * 1024
 audio_types = {"audio/webm", "audio/mp4", "audio/ogg", "audio/wav", "audio/mpeg", "audio/aac"}
+voice_budget_ms = 60_000
 
 
 def seed_demo():
@@ -118,24 +123,105 @@ def show(message: Message):
     }
 
 
+def owned_session(session_id, user, db):
+    session = db.scalar(select(ConversationSession).where(ConversationSession.id == session_id, ConversationSession.user_id == user.id))
+    if session is None:
+        raise HTTPException(404)
+    return session
+
+
+def show_session(session):
+    now = time.time()
+    clock = session.voice_clock
+    remaining = max(0, clock.limit_ms - clock.used_ms) if clock else max(0, round((session.ends_at - now) * 1000))
+    waiting = not remaining and session.status == "pending" and object_session(session).scalar(select(closing_reply_pending(session.id)))
+    return {"id": session.id, "started_at": session.started_at, "ends_at": session.ends_at,
+            "server_now": now, "voice_remaining_ms": remaining if clock else None,
+            "status": "active" if remaining else "waiting_reply" if waiting else session.status, "report": session.report}
+
+
+@router.get("/conversations/current")
+def current_conversation(user: CurrentUser, db: DB):
+    session = db.scalar(select(ConversationSession).where(ConversationSession.user_id == user.id)
+                        .order_by(ConversationSession.id.desc()).limit(1))
+    return show_session(session) if session else None
+
+
+@router.post("/conversations", status_code=201)
+def start_conversation(user: CurrentUser, db: DB):
+    db.execute(update(User).where(User.id == user.id).values(id=User.id))
+    now = time.time()
+    session = db.scalar(select(ConversationSession).where(ConversationSession.user_id == user.id, ConversationSession.open_at(now)))
+    if not session:
+        session = ConversationSession(user_id=user.id, started_at=now, ends_at=now,
+                                      voice_clock=ConversationVoiceClock(limit_ms=voice_budget_ms))
+        db.add(session)
+    db.commit()
+    return show_session(session)
+
+
+@router.get("/conversations")
+def evaluations(user: CurrentUser, db: DB):
+    query = select(ConversationSession).where(ConversationSession.user_id == user.id, ~ConversationSession.open_at(time.time()))
+    return [show_session(session) for session in db.scalars(query.order_by(ConversationSession.id.desc()))]
+
+
+@router.get("/conversations/{session_id}")
+def conversation(session_id: int, user: CurrentUser, db: DB):
+    return show_session(owned_session(session_id, user, db))
+
+
+@router.post("/conversations/{session_id}/retry-evaluation")
+def retry_evaluation(session_id: int, user: CurrentUser, db: DB):
+    session = owned_session(session_id, user, db)
+    changed = db.scalar(update(ConversationSession)
+                        .where(ConversationSession.id == session_id, ConversationSession.status == "failed",
+                               ~ConversationSession.open_at(time.time()))
+                        .values(status="pending", report=None).returning(ConversationSession.id))
+    if changed is None:
+        raise HTTPException(409)
+    db.commit()
+    return show_session(session)
+
+
 @router.get("/messages")
-def messages(user: CurrentUser, db: DB):
-    query = select(Message).where(Message.user_id == user.id).order_by(Message.id.desc()).limit(100)
-    return [show(message) for message in reversed(db.scalars(query).all())]
+def messages(session_id: int, user: CurrentUser, db: DB):
+    owned_session(session_id, user, db)
+    query = (select(Message).join(SessionMessage, SessionMessage.message_id == Message.id)
+             .where(SessionMessage.session_id == session_id, Message.user_id == user.id).order_by(Message.id))
+    return [show(message) for message in db.scalars(query)]
+
+
+def save_message(db, session, message, duration_ms=0):
+    db.execute(update(ConversationSession).where(ConversationSession.id == session.id)
+               .values(ends_at=ConversationSession.ends_at))
+    db.expire(session)
+    if show_session(session)["status"] != "active":
+        raise HTTPException(409)
+    if duration_ms and session.voice_clock:
+        session.voice_clock.used_ms += duration_ms
+        if session.voice_clock.used_ms >= session.voice_clock.limit_ms:
+            session.ends_at = time.time()
+    db.add(message)
+    db.flush()
+    db.add(SessionMessage(message_id=message.id, session_id=session.id))
+    db.commit()
+    return {**show(message), "session": show_session(session)}
 
 
 @router.post("/messages", status_code=201)
-def send_text(body: TextMessage, user: CurrentUser, db: DB):
+def send_text(body: TextMessage, session_id: int, user: CurrentUser, db: DB):
     if not (content := body.text.strip()):
         raise HTTPException(422)
     message = Message(user_id=user.id, text=content, reply=AIReply(status="pending"))
-    db.add(message)
-    db.commit()
-    return show(message)
+    return save_message(db, owned_session(session_id, user, db), message)
 
 
 @router.post("/messages/audio", status_code=201)
-async def send_audio(request: Request, user: CurrentUser, db: DB):
+async def send_audio(request: Request, session_id: int, user: CurrentUser, db: DB):
+    session = owned_session(session_id, user, db)
+    if show_session(session)["status"] != "active":
+        raise HTTPException(409)
     mime = request.headers.get("content-type", "").split(";")[0].strip().lower()
     if mime == "video/mp4":
         mime = "audio/mp4"
@@ -148,8 +234,29 @@ async def send_audio(request: Request, user: CurrentUser, db: DB):
         data.extend(chunk)
     if not data:
         raise HTTPException(422)
-    message = Message(user_id=user.id, mime=mime, audio=bytes(data), transcription=Transcription(status="pending"), reply=AIReply(status="pending"))
-    db.add(message)
+    audio_bytes = bytes(data)
+    duration_ms = 0
+    if session.voice_clock:
+        try:
+            pcm = await run_in_threadpool(decode_audio, audio_bytes)
+        except (subprocess.CalledProcessError, subprocess.TimeoutExpired):
+            raise HTTPException(422) from None
+        if not pcm:
+            raise HTTPException(422)
+        duration_ms = (len(pcm) + 31) // 32
+    message = Message(user_id=user.id, mime=mime, audio=audio_bytes, transcription=Transcription(status="pending"), reply=AIReply(status="pending"))
+    return save_message(db, session, message, duration_ms)
+
+
+@router.post("/messages/{message_id}/retry-reply")
+def retry_reply(message_id: int, user: CurrentUser, db: DB):
+    message = db.scalar(select(Message).where(Message.id == message_id, Message.user_id == user.id))
+    if not message:
+        raise HTTPException(404)
+    changed = db.scalar(update(AIReply).where(AIReply.message_id == message_id, AIReply.status == "failed")
+                        .values(status="pending", text=None).returning(AIReply.message_id))
+    if changed is None:
+        raise HTTPException(409)
     db.commit()
     return show(message)
 

@@ -3,6 +3,7 @@ import type { FormEvent } from 'react';
 import { api } from './api';
 import Icon from './Icon';
 import AudioPlayer from './AudioPlayer';
+import type { Session } from './Sessions';
 
 type Message = {
   id: number; text: string | null; audio_url: string | null;
@@ -11,8 +12,9 @@ type Message = {
 };
 type Capture = { recorder: MediaRecorder; stream: MediaStream; discard: boolean; timer?: number };
 
-export default function Conversation() {
+export default function Conversation({ sessionId, canSend, onSession }: { sessionId: number; canSend: boolean; onSession: (session: Session) => void }) {
   const [messages, setMessages] = useState<Message[]>([]);
+  const [retrying, setRetrying] = useState<number[]>([]);
   const [draft, setDraft] = useState('');
   const [voice, setVoice] = useState<'idle' | 'request' | 'recording' | 'ready'>('idle');
   const [clip, setClip] = useState<Blob | null>(null);
@@ -21,22 +23,24 @@ export default function Conversation() {
   const [error, setError] = useState('');
   const capture = useRef<Capture | null>(null);
   const lifetime = useRef(0);
+  const recordingRequest = useRef(0);
   const sentHere = useRef(new Set<number>());
   const list = useRef<HTMLDivElement>(null);
   const dialog = useRef<HTMLDialogElement>(null);
   const voiceButton = useRef<HTMLButtonElement>(null);
   const voiceOpen = voice !== 'idle';
+  const query = '?session_id=' + sessionId;
 
   useEffect(() => {
     const generation = ++lifetime.current;
-    api<Message[]>('/messages').then(items => {
+    api<Message[]>('/messages' + query).then(items => {
       if (lifetime.current === generation) setMessages(current => {
         const known = new Set(items.map(item => item.id));
         return [...items, ...current.filter(item => !known.has(item.id))];
       });
     }).catch(() => { if (lifetime.current === generation) setError('بارگیری پیام‌ها انجام نشد.'); });
     return () => { lifetime.current++; stop(true); };
-  }, []);
+  }, [query]);
   const pending = messages.some(message => message.transcription?.status === 'pending' || message.reply?.status === 'pending' || message.reply?.audio_status === 'pending');
   const latestMessage = messages.at(-1);
   const latestId = latestMessage?.id;
@@ -52,7 +56,7 @@ export default function Conversation() {
     let timer: number;
     async function refresh() {
       try {
-        const items = await api<Message[]>('/messages', { signal: controller.signal });
+        const items = await api<Message[]>('/messages' + query, { signal: controller.signal });
         if (controller.signal.aborted) return;
         const updates = new Map(items.map(item => [item.id, item]));
         setMessages(current => current.map(item => updates.get(item.id) ?? item));
@@ -63,7 +67,10 @@ export default function Conversation() {
     }
     timer = window.setTimeout(refresh, 750);
     return () => { controller.abort(); window.clearTimeout(timer); };
-  }, [pending]);
+  }, [pending, query]);
+  useEffect(() => {
+    if (!canSend) cancel();
+  }, [canSend]);
   useEffect(() => {
     const element = dialog.current;
     if (voiceOpen && element && !element.open) element.showModal();
@@ -87,6 +94,7 @@ export default function Conversation() {
   }
 
   function cancel() {
+    recordingRequest.current++;
     stop(true);
     setClip(null);
     setVoice('idle');
@@ -99,11 +107,12 @@ export default function Conversation() {
       return;
     }
     const generation = lifetime.current;
+    const requestId = ++recordingRequest.current;
     setVoice('request');
     let stream: MediaStream | undefined;
     try {
       stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      if (lifetime.current !== generation) { stream.getTracks().forEach(track => track.stop()); return; }
+      if (lifetime.current !== generation || recordingRequest.current !== requestId) { stream.getTracks().forEach(track => track.stop()); return; }
       const recorder = new MediaRecorder(stream);
       const item: Capture = { recorder, stream, discard: false };
       const chunks: Blob[] = [];
@@ -126,7 +135,23 @@ export default function Conversation() {
     } catch {
       stream?.getTracks().forEach(track => track.stop());
       capture.current = null;
-      if (lifetime.current === generation) { setVoice('idle'); setError('دسترسی به میکروفن ممکن نیست.'); }
+      if (lifetime.current === generation && recordingRequest.current === requestId) { setVoice('idle'); setError('دسترسی به میکروفن ممکن نیست.'); }
+    }
+  }
+
+  async function retryReply(id: number) {
+    const generation = lifetime.current;
+    setRetrying(current => [...current, id]);
+    setError('');
+    try {
+      const message = await api<Message>(`/messages/${id}/retry-reply`, { method: 'POST' });
+      if (lifetime.current !== generation) return;
+      sentHere.current.add(id);
+      setMessages(current => current.map(item => item.id === id ? message : item));
+    } catch {
+      if (lifetime.current === generation) setError('تلاش دوباره انجام نشد. دوباره امتحان کن.');
+    } finally {
+      if (lifetime.current === generation) setRetrying(current => current.filter(item => item !== id));
     }
   }
 
@@ -134,17 +159,18 @@ export default function Conversation() {
     event?.preventDefault();
     const text = draft.trim();
     const audio = event ? null : clip;
-    if (busy || (!audio && !text) || (!event && !audio)) return;
+    if (!canSend || busy || (!audio && !text) || (!event && !audio)) return;
     setBusy(true);
     setError('');
     try {
-      const message = await api<Message>(audio ? '/messages/audio' : '/messages', {
+      const { session, ...message } = await api<Message & { session: Session }>((audio ? '/messages/audio' : '/messages') + query, {
         method: 'POST',
         headers: { 'Content-Type': audio?.type || 'application/json' },
         body: audio || JSON.stringify({ text }),
       });
       sentHere.current.add(message.id);
       setMessages(current => current.some(item => item.id === message.id) ? current : [...current, message]);
+      onSession(session);
       if (audio) cancel();
       else setDraft(current => current.trim() === text ? '' : current);
     } catch (reason) {
@@ -172,16 +198,19 @@ export default function Conversation() {
         </div>}
         {message.reply?.status === 'pending' && message.transcription?.status !== 'pending' &&
           <div className="bubble ai-bubble typing-dots" role="status" aria-label="در انتظار پاسخ"><span /><span /><span /></div>}
-        {message.reply?.status === 'failed' && <div className="bubble ai-bubble" role="status">پاسخ هوش مصنوعی دریافت نشد.</div>}
+        {message.reply?.status === 'failed' && <div className="bubble ai-bubble">
+          <div role="status">پاسخ هوش مصنوعی دریافت نشد.</div>
+          <button type="button" disabled={retrying.includes(message.id)} onClick={() => void retryReply(message.id)}>تلاش دوباره</button>
+        </div>}
         </div>)}
       </div>
       {error && !voiceOpen && <p className="chat-error" role="alert">{error}</p>}
-      <form className="composer" onSubmit={send}>
+      {canSend && <form className="composer" onSubmit={send}>
         <textarea dir="auto" rows={1} maxLength={8000} aria-label="پیام" placeholder="پیام بنویسید…" value={draft} onChange={event => setDraft(event.target.value)}
           onKeyDown={event => { if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) { event.preventDefault(); event.currentTarget.form?.requestSubmit(); } }} />
         <button type="button" className="icon-button" ref={voiceButton} aria-label="ضبط صدا" disabled={busy} onClick={start}><Icon name="mic" /></button>
         <button className="primary icon-button" aria-label="ارسال پیام" disabled={busy || !draft.trim()}><Icon name="send" /></button>
-      </form>
+      </form>}
       <dialog ref={dialog} className="voice-dialog" aria-labelledby="voice-title"
         onCancel={event => { event.preventDefault(); if (!busy && voice !== 'request') cancel(); }}>
         <div className="voice-content">

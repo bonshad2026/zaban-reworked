@@ -6,7 +6,7 @@ from urllib.request import Request, urlopen
 
 from sqlalchemy import select, update
 
-from .db import AIReply, Message, ReplySpeech, Session, Transcription
+from .db import AIReply, ConversationVoiceClock, Message, ReplySpeech, Session, SessionMessage, Transcription
 from .tts import configured as speech_configured
 
 logger = logging.getLogger(__name__)
@@ -16,9 +16,16 @@ prompt = (
     "Ask at most one brief follow-up question when it helps the conversation flow. "
     "Avoid lists and lengthy explanations."
 )
+closing_prompt = (
+    "You are a friendly English conversation partner. This is the learner's final turn, "
+    "and they cannot reply. Respond directly and naturally in one or two short English sentences. "
+    "End with a warm goodbye. Do not ask any question or invite another response. "
+    "Do not give a score or assessment."
+)
+closing_fallback = "Thanks for practicing with me today. It was nice talking with you!"
 
 
-def complete(messages):
+def complete(messages, system=prompt, max_tokens=300):
     provider = os.getenv("AI_PROVIDER", "openai")
     key = os.getenv("AI_API_KEY")
     model = os.getenv("AI_MODEL")
@@ -28,12 +35,12 @@ def complete(messages):
         base = os.getenv("AI_BASE_URL") or "https://api.anthropic.com/v1"
         path = "/messages"
         headers = {"x-api-key": key, "anthropic-version": "2023-06-01"}
-        payload = {"model": model, "messages": messages, "system": prompt, "max_tokens": 300}
+        payload = {"model": model, "messages": messages, "system": system, "max_tokens": max_tokens}
     elif provider == "openai":
         base = os.getenv("AI_BASE_URL") or "https://api.openai.com/v1"
         path = "/chat/completions"
         headers = {"Authorization": f"Bearer {key}"}
-        payload = {"model": model, "messages": [{"role": "system", "content": prompt}, *messages], "max_tokens": 300}
+        payload = {"model": model, "messages": [{"role": "system", "content": system}, *messages], "max_tokens": max_tokens}
     else:
         raise ValueError("Unknown AI provider")
     if urlsplit(base).scheme != "https":
@@ -67,8 +74,19 @@ def process_next():
         return False
     with Session() as db:
         target = db.get(Message, message_id)
-        history = db.scalars(select(Message).where(Message.user_id == target.user_id, Message.id <= message_id)
-                             .order_by(Message.id.desc()).limit(12)).all()
+        membership = db.get(SessionMessage, message_id)
+        final_turn = False
+        if membership and target.mime:
+            clock = db.get(ConversationVoiceClock, membership.session_id)
+            if clock and clock.used_ms >= clock.limit_ms:
+                last_id = db.scalar(select(SessionMessage.message_id)
+                                    .where(SessionMessage.session_id == membership.session_id)
+                                    .order_by(SessionMessage.message_id.desc()).limit(1))
+                final_turn = message_id == last_id
+        history_query = (select(Message).outerjoin(SessionMessage, SessionMessage.message_id == Message.id)
+                         .where(Message.user_id == target.user_id, Message.id <= message_id,
+                                SessionMessage.session_id == (membership.session_id if membership else None)))
+        history = db.scalars(history_query.order_by(Message.id.desc()).limit(12)).all()
         turns = []
         for message in reversed(history):
             content = message.text or (message.transcription.text if message.transcription else None)
@@ -79,7 +97,12 @@ def process_next():
                 turns.append({"role": "assistant", "content": message.reply.text})
         target_text = target.text or (target.transcription.text if target.transcription else None)
     try:
-        text = complete(turns) if target_text else None
+        if final_turn:
+            text = complete(turns, system=closing_prompt) if target_text else closing_fallback
+            if any(mark in text for mark in ("?", "？", "؟")):
+                text = closing_fallback
+        else:
+            text = complete(turns) if target_text else None
         status = "done" if text else "skipped"
     except Exception as error:
         logger.warning("AI reply failed for message %s: %s", message_id, type(error).__name__)

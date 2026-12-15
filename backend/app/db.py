@@ -1,7 +1,7 @@
 import os
 from pathlib import Path
 
-from sqlalchemy import JSON, ForeignKey, LargeBinary, String, Text, create_engine
+from sqlalchemy import JSON, ForeignKey, LargeBinary, String, Text, create_engine, or_, and_
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship, sessionmaker
 
 default_db = Path(__file__).resolve().parents[1] / "zaban.sqlite3"
@@ -44,6 +44,37 @@ class AIReply(Base):
     status: Mapped[str] = mapped_column(String(12), index=True)
     text: Mapped[str | None] = mapped_column(Text)
     speech: Mapped["ReplySpeech | None"] = relationship(lazy="joined")
+
+
+class ConversationSession(Base):
+    __tablename__ = "conversation_sessions"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
+    started_at: Mapped[float]
+    ends_at: Mapped[float] = mapped_column(index=True)
+    status: Mapped[str] = mapped_column(String(12), default="pending")
+    report: Mapped[dict | None] = mapped_column(JSON)
+    voice_clock: Mapped["ConversationVoiceClock | None"] = relationship(lazy="joined")
+
+    @classmethod
+    def open_at(cls, now):
+        return or_(
+            cls.voice_clock.has(ConversationVoiceClock.used_ms < ConversationVoiceClock.limit_ms),
+            and_(~cls.voice_clock.has(), cls.ends_at > now),
+        )
+
+
+class ConversationVoiceClock(Base):
+    __tablename__ = "conversation_voice_clocks"
+    session_id: Mapped[int] = mapped_column(ForeignKey("conversation_sessions.id"), primary_key=True)
+    limit_ms: Mapped[int]
+    used_ms: Mapped[int] = mapped_column(default=0)
+
+
+class SessionMessage(Base):
+    __tablename__ = "conversation_messages"
+    message_id: Mapped[int] = mapped_column(ForeignKey("messages.id"), primary_key=True)
+    session_id: Mapped[int] = mapped_column(ForeignKey("conversation_sessions.id"), index=True)
 
 
 class ReplySpeech(Base):

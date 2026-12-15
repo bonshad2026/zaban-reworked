@@ -6,7 +6,7 @@ from fastapi import FastAPI
 from pydantic import BaseModel
 
 from .api import router, seed_demo
-from . import ai, tts
+from . import ai, evaluation, tts
 from .db import Base, engine
 from .speech import recover_interrupted, run, workers
 
@@ -22,9 +22,11 @@ async def lifespan(app: FastAPI):
     recover_interrupted()
     ai.recover()
     tts.recover()
+    evaluation.recover()
     stop = threading.Event()
     threading.Thread(target=ai.run, args=(stop,), name="ai-replies", daemon=True).start()
     threading.Thread(target=tts.run, args=(stop,), name="reply-speech", daemon=True).start()
+    threading.Thread(target=evaluation.run, args=(stop,), name="conversation-evaluations", daemon=True).start()
     for index in range(workers):
         threading.Thread(target=run, args=(stop,), name=f"speech-{index + 1}", daemon=True).start()
     try:
