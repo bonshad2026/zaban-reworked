@@ -7,19 +7,11 @@ services:
     environment:
       DATABASE_URL: sqlite:////data/zaban.sqlite3
       ZABAN_DEMO_USERS: "1"
-      HF_HOME: /models
-      TORCH_HOME: /models/torch
-      HF_HUB_DISABLE_XET: "1"
-      WHISPERX_MODEL: "${WHISPERX_MODEL:-base}"
-      WHISPERX_LANGUAGE: "${WHISPERX_LANGUAGE:-en}"
-      WHISPERX_WORKERS: "${WHISPERX_WORKERS:-1}"
-      WHISPERX_CPU_THREADS: "${WHISPERX_CPU_THREADS:-2}"
     env_file:
       - path: .ai.env
         required: false
     volumes:
       - demo-data:/data
-      - whisper-models:/models
   frontend:
     build:
       context: .
@@ -42,5 +34,4 @@ services:
       - frontend
 volumes:
   demo-data:
-  whisper-models:
   lan-caddy-data:

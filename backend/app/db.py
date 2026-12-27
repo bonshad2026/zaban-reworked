@@ -1,11 +1,15 @@
 import os
 from pathlib import Path
 
-from sqlalchemy import JSON, ForeignKey, LargeBinary, String, Text, create_engine, or_, and_
+from sqlalchemy import JSON, Double, ForeignKey, LargeBinary, String, Text, create_engine, or_, and_
+from sqlalchemy.engine import make_url
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship, sessionmaker
 
 default_db = Path(__file__).resolve().parents[1] / "zaban.sqlite3"
-engine = create_engine(os.getenv("DATABASE_URL", f"sqlite:///{default_db.as_posix()}"), pool_pre_ping=True)
+url = make_url(os.getenv("DATABASE_URL", f"sqlite:///{default_db.as_posix()}"))
+if url.drivername in ("postgres", "postgresql"):
+    url = url.set(drivername="postgresql+psycopg")
+engine = create_engine(url, pool_pre_ping=True, hide_parameters=True)
 Session = sessionmaker(engine)
 
 
@@ -13,11 +17,34 @@ class Base(DeclarativeBase):
     pass
 
 
+def initialize():
+    with engine.begin() as connection:
+        postgres = connection.dialect.name == "postgresql"
+        if postgres:
+            connection.exec_driver_sql("SELECT pg_advisory_xact_lock(767534001)")
+        else:
+            connection.exec_driver_sql("BEGIN IMMEDIATE")
+        Base.metadata.create_all(connection)
+        for table, name, sql_type in (
+            ("users", "language_level", "VARCHAR(2)"),
+            ("conversation_sessions", "language_level", "VARCHAR(2)"),
+            ("conversation_sessions", "topic", "VARCHAR(120)"),
+            ("messages", "kind", "VARCHAR(12)"),
+            ("transcriptions", "claim_until", "DOUBLE PRECISION"),
+            ("transcriptions", "segments", "JSON"),
+        ):
+            if postgres:
+                connection.exec_driver_sql(f"ALTER TABLE {table} ADD COLUMN IF NOT EXISTS {name} {sql_type}")
+            elif not any(column[1] == name for column in connection.exec_driver_sql(f"PRAGMA table_info({table})")):
+                connection.exec_driver_sql(f"ALTER TABLE {table} ADD COLUMN {name} {sql_type}")
+
+
 class User(Base):
     __tablename__ = "users"
     id: Mapped[int] = mapped_column(primary_key=True)
     username: Mapped[str] = mapped_column(String(80), unique=True)
     password_hash: Mapped[str] = mapped_column(String(255))
+    language_level: Mapped[str | None] = mapped_column(String(2))
 
 
 class LoginSession(Base):
@@ -32,6 +59,7 @@ class Message(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
     text: Mapped[str | None] = mapped_column(Text)
+    kind: Mapped[str | None] = mapped_column(String(12))
     mime: Mapped[str | None] = mapped_column(String(40))
     audio: Mapped[bytes | None] = mapped_column(LargeBinary, deferred=True)
     transcription: Mapped["Transcription | None"] = relationship(lazy="joined")
@@ -54,6 +82,8 @@ class ConversationSession(Base):
     ends_at: Mapped[float] = mapped_column(index=True)
     status: Mapped[str] = mapped_column(String(12), default="pending")
     report: Mapped[dict | None] = mapped_column(JSON)
+    language_level: Mapped[str | None] = mapped_column(String(2))
+    topic: Mapped[str | None] = mapped_column(String(120))
     voice_clock: Mapped["ConversationVoiceClock | None"] = relationship(lazy="joined")
 
     @classmethod
@@ -90,3 +120,5 @@ class Transcription(Base):
     status: Mapped[str] = mapped_column(String(12), index=True)
     text: Mapped[str | None] = mapped_column(Text)
     words: Mapped[list[dict] | None] = mapped_column(JSON)
+    segments: Mapped[list[dict] | None] = mapped_column(JSON)
+    claim_until: Mapped[float | None] = mapped_column(Double)

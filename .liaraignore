@@ -1,0 +1,16 @@
+.git
+.env
+.ai.env
+.postgres.env
+.liara-token
+**/.env*
+**/.venv
+**/__pycache__
+**/node_modules
+**/dist
+**/*.sqlite3*
+**/*.crt
+**/*.wav
+**/*.mp3
+**/*.pcm
+/test.json

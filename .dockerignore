@@ -6,3 +6,9 @@
 .git
 .env
 .ai.env
+.postgres.env
+.liara-token
+**/*.wav
+**/*.mp3
+**/*.pcm
+/test.json

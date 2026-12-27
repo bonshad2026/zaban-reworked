@@ -70,23 +70,29 @@ Set `AI_PROVIDER` (`openai` for compatible gateways or `anthropic`),
 `.ai.env` file in the project root, then recreate the backend. This file
 is excluded from Git and Docker build contexts.
 
-## Local transcription
+## Liara transcription
 
-Docker installs WhisperX with CPU PyTorch and FFmpeg. New audio messages
-are queued in the database and processed by one worker with two CPU threads by default.
-Set `WHISPERX_WORKERS` or `WHISPERX_CPU_THREADS` to tune CPU usage. Run a single backend process
-so it can recover interrupted jobs at startup. The server stores
-the transcript and aligned word times in seconds; the chat refreshes
-pending messages until the transcript is ready.
+Set `LIARA_STT_BASE_URL` and `LIARA_STT_API_KEY` in the ignored `.ai.env`
+file for Compose and in the app environment for Liara deployment.
+`LIARA_PRONUNCIATION_MODEL` optionally overrides `google/gemini-3.8-flash`.
+`LIARA_STT_MODEL` and `LIARA_STT_LANGUAGE` no longer control this path.
 
-The first transcription downloads model weights into the persistent
-`whisper-models` volume; recordings are processed locally. Compose
-defaults to the `base` model and English. Override `WHISPERX_MODEL`
-and `WHISPERX_LANGUAGE` before starting Compose to change them. A backend
-run outside Docker also needs imageio-ffmpeg and WhisperX with a
-compatible Python and PyTorch; use Docker for the bundled setup.
+One inline worker claims recordings from the existing queue, converts
+them to mono WAV with FFmpeg and sends the WAV to Liara. Configure the
+HTTP timeout with `LIARA_STT_TIMEOUT_SECONDS` (default 60). One Gemini
+request returns words, heard IPA and approximate speech timings. The coach
+receives the words joined with spaces. Fluency for new recordings uses
+measured pacing from the audio.
 
 ## Database
+
+For shared PostgreSQL and separate transcription locally, set `DATABASE_URL`
+in the ignored root file `.postgres.env`, then use
+`docker compose --env-file .postgres.env -f compose.yaml -f compose.postgres.yaml up -d --build`.
+Scale the `speech` service to run workers in parallel. On Liara set the same
+`DATABASE_URL` on both apps and `ZABAN_INLINE_TRANSCRIPTION=0` on the web app.
+The worker uses `backend/Dockerfile.worker`, port 8030, and needs the same Liara transcription settings.
+The existing SQLite deployment remains available until explicitly switched.
 
 The default database is `backend/zaban.sqlite3`. Tables are built from
 SQLAlchemy models shared by both engines. To start with a fresh

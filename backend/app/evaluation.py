@@ -1,11 +1,13 @@
 import json
 import logging
+import subprocess
 import time
 
 from sqlalchemy import exists, func, select, update
 
-from . import ai
+from . import ai, speech
 from .db import AIReply, ConversationSession, Message, ReplySpeech, Session, SessionMessage, Transcription
+from .levels import assessment_guidance
 
 logger = logging.getLogger(__name__)
 max_attempts = 3
@@ -24,14 +26,24 @@ system = (
     "otherwise return {summary, evidence}. Keep each Persian summary and reason to one short sentence. "
     "evidence is an array of {code, turn, quote, reason}. Use each code at most once per criterion. "
     "Use the learner turn number and a short exact excerpt from that turn. Write reason in Persian. "
+    "Use standard Persian spelling: separate independent words with spaces and use half-spaces only within words. "
     "For accuracy, record only clear, meaningful error patterns. Explain the error and give the corrected form. "
     "Group repeats of the same category; do not count likely transcription errors or stylistic preferences. "
-    "An empty accuracy list is allowed only when a substantial language sample contains no meaningful errors. "
+    "Report clear errors even in short samples, but do not award error-free accuracy below 25 learner words. "
     "For other criteria, record only demonstrated strengths. If assessable but none are demonstrated, "
     "explain that judgment with a learner turn and exact quote at the top level. "
     "Judge coherence and interaction across turns; use tutor messages as context, not as learner evidence. "
-    "Assess fluency only with sufficient timed speech. Do not score pronunciation, assign a level, or suggest exercises."
+    "Assess fluency from word timings or measured voice pacing. With pacing alone, judge sustained speech "
+    "and disruptive pauses only; quiet intervals and average speed are approximate. Do not infer local "
+    "pacing variation, hesitations or restarts from text alone. Mention when fluency is estimated. "
+    "Do not score pronunciation, assign a level, or suggest exercises."
 )
+
+
+def has_fluency_evidence(turn, code=None):
+    return len(turn.get("timings", ())) >= 10 or (
+        bool(turn.get("pacing")) and code in (None, "sustained_speech", "few_disruptive_pauses")
+    )
 
 
 def evidence_quote(item, turns, timed=False):
@@ -39,7 +51,7 @@ def evidence_quote(item, turns, timed=False):
     turn = turns.get(number) if type(number) is int else None
     if not turn or not isinstance(quote, str) or not quote.strip() or len(quote) > 240 or quote not in turn["text"]:
         return None
-    if timed and len(turn.get("timings", ())) < 10:
+    if timed and not has_fluency_evidence(turn, item.get("code")):
         return None
     return quote
 
@@ -48,12 +60,13 @@ def short_text(value):
     return value.strip()[:500] if isinstance(value, str) else ""
 
 
-def assess(turns):
+def assess(turns, language_level=None):
     result = dict.fromkeys(criteria)
     if not turns:
         return result
+    guidance = assessment_guidance(language_level)
     raw = ai.complete([{"role": "user", "content": json.dumps(turns, ensure_ascii=False)}],
-                      system=system, max_tokens=6000)
+                      system=f"{system}\n\n{guidance}" if guidance else system, max_tokens=6000)
     if raw.startswith("```") and raw.endswith("```"):
         raw = raw.split("\n", 1)[-1][:-3].strip()
     values = json.loads(raw)
@@ -69,8 +82,6 @@ def assess(turns):
             continue
         if criterion in {"coherence", "interaction"} and len(turns) < 2:
             continue
-        if criterion == "accuracy" and sum(len(turn["text"].split()) for turn in turns) < 25:
-            continue
         details = {}
         for entry in entries:
             if not isinstance(entry, dict):
@@ -84,6 +95,8 @@ def assess(turns):
                 details[code] = {"quote": quote, "reason": reason}
         fallback = evidence_quote(item, by_number, timed=criterion == "fluency")
         if entries and not details:
+            continue
+        if criterion == "accuracy" and not details and sum(len(turn["text"].split()) for turn in turns) < 25:
             continue
         if criterion != "accuracy" and not details and not fallback:
             continue
@@ -111,10 +124,10 @@ def closing_reply_pending(session_id):
                          | ReplySpeech.status.in_(("pending", "processing"))))
 
 
-def assess_with_retries(turns, session_id, stop=None):
+def assess_with_retries(turns, session_id, stop=None, *, language_level=None):
     for attempt in range(1, max_attempts + 1):
         try:
-            return assess(turns), "done"
+            return assess(turns, language_level), "done"
         except Exception as error:
             logger.warning("Assessment attempt %s/%s for conversation %s failed: %s",
                            attempt, max_attempts, session_id, type(error).__name__)
@@ -142,6 +155,7 @@ def process_next(stop=None):
         return False
     try:
         with Session() as db:
+            language_level = db.scalar(select(ConversationSession.language_level).where(ConversationSession.id == session_id))
             messages = db.scalars(select(Message).join(SessionMessage, SessionMessage.message_id == Message.id)
                                   .where(SessionMessage.session_id == session_id).order_by(Message.id)).all()
             turns = []
@@ -151,17 +165,26 @@ def process_next(stop=None):
                 text = message.text or (transcript.text if transcript else None)
                 if text:
                     turn = {"turn": len(turns) + 1, "text": text, "preceding_tutor": tutor}
-                    if transcript and transcript.words:
+                    if transcript and transcript.words and not any("heard_ipa" in word for word in transcript.words):
                         turn["timings"] = [[word["start"], word["end"]] for word in transcript.words]
+                    if message.audio and len(turn.get("timings", ())) < 10:
+                        try:
+                            metrics = speech.pacing(message.audio, len(text.split()))
+                            if metrics:
+                                turn["pacing"] = metrics
+                        except (OSError, subprocess.SubprocessError):
+                            logger.warning("Could not measure voice pacing for message %s", message.id)
                     turns.append(turn)
                 tutor = message.reply.text if message.reply and message.reply.status == "done" else None
-        report, status = assess_with_retries(turns, session_id, stop)
+        report, status = assess_with_retries(turns, session_id, stop, language_level=language_level)
     except Exception as error:
         logger.warning("Assessment failed for conversation %s: %s", session_id, type(error).__name__)
         report, status = None, "failed"
+    changes = {"status": status}
+    if status == "done":
+        changes["report"] = report
     with Session.begin() as db:
-        db.execute(update(ConversationSession).where(ConversationSession.id == session_id)
-                   .values(report=report, status=status))
+        db.execute(update(ConversationSession).where(ConversationSession.id == session_id).values(**changes))
     return True
 
 

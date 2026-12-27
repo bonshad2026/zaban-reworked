@@ -1,0 +1,7 @@
+{
+  "platform": "docker",
+  "port": 8030,
+  "build": {
+    "dockerfile": "Dockerfile.liara"
+  }
+}

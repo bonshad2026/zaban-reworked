@@ -1,5 +1,6 @@
 from contextlib import asynccontextmanager
 import threading
+import os
 from typing import Literal
 
 from fastapi import FastAPI
@@ -7,8 +8,8 @@ from pydantic import BaseModel
 
 from .api import router, seed_demo
 from . import ai, evaluation, tts
-from .db import Base, engine
-from .speech import recover_interrupted, run, workers
+from .db import initialize
+from .speech import recover_interrupted, run
 
 
 class HealthResponse(BaseModel):
@@ -17,9 +18,8 @@ class HealthResponse(BaseModel):
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    Base.metadata.create_all(engine)
+    initialize()
     seed_demo()
-    recover_interrupted()
     ai.recover()
     tts.recover()
     evaluation.recover()
@@ -27,8 +27,9 @@ async def lifespan(app: FastAPI):
     threading.Thread(target=ai.run, args=(stop,), name="ai-replies", daemon=True).start()
     threading.Thread(target=tts.run, args=(stop,), name="reply-speech", daemon=True).start()
     threading.Thread(target=evaluation.run, args=(stop,), name="conversation-evaluations", daemon=True).start()
-    for index in range(workers):
-        threading.Thread(target=run, args=(stop,), name=f"speech-{index + 1}", daemon=True).start()
+    if os.getenv("ZABAN_INLINE_TRANSCRIPTION", "1") == "1":
+        recover_interrupted()
+        threading.Thread(target=run, args=(stop,), name="speech", daemon=True).start()
     try:
         yield
     finally:
