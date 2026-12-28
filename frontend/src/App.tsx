@@ -5,13 +5,54 @@ import Icon from './Icon';
 import { api } from './api';
 import './style.css';
 
-type User = { username: string };
+type User = { username: string; language_level: string | null; language_levels: string[] };
+type Page = 'chat' | 'evaluation' | 'profile';
+const pageTitle: Record<Page, string> = { chat: 'مکالمه', evaluation: 'ارزیابی', profile: 'پروفایل' };
 const sidebarMedia = '(min-width: 768px)';
 const wideMedia = '(min-width: 1024px)';
 
+function Profile({ user, onSave }: { user: User; onSave: (user: User) => void }) {
+  const [level, setLevel] = useState(user.language_level ?? '');
+  const [busy, setBusy] = useState(false);
+  const [notice, setNotice] = useState('');
+  const [failed, setFailed] = useState(false);
+
+  async function save(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setBusy(true);
+    setNotice('');
+    setFailed(false);
+    try {
+      onSave(await api<User>('/me', {
+        method: 'PATCH', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ language_level: level }),
+      }));
+      setNotice('سطح زبان ذخیره شد.');
+    } catch {
+      setFailed(true);
+      setNotice('ذخیرهٔ سطح انجام نشد. دوباره تلاش کنید.');
+    } finally { setBusy(false); }
+  }
+
+  return <main className="evaluation-list">
+    <form className="session-card profile-form" onSubmit={save}>
+      <h2>پروفایل <bdi>{user.username}</bdi></h2>
+      <label htmlFor="profile-level">سطح زبان انگلیسی</label>
+      <select id="profile-level" dir="ltr" required value={level} disabled={busy}
+        onChange={event => { setLevel(event.target.value); setNotice(''); }}>
+        <option value="" disabled>انتخاب سطح</option>
+        {user.language_levels.map(value => <option key={value} value={value}>{value}</option>)}
+      </select>
+      <p>سطح انتخابی مبنای مکالمه و ارزیابی جلسه‌های تازه است.</p>
+      <button type="submit" className="primary" disabled={busy || !level || level === user.language_level}>ذخیره</button>
+      {notice && <p role={failed ? 'alert' : 'status'}>{notice}</p>}
+    </form>
+  </main>;
+}
+
 export default function App() {
   const [user, setUser] = useState<User | null>();
-  const [page, setPage] = useState<'chat' | 'evaluation'>('chat');
+  const [page, setPage] = useState<Page>('chat');
   const [reviewId, setReviewId] = useState<number | null>(null);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -62,7 +103,7 @@ export default function App() {
     setMenuOpen(true);
   }
 
-  function selectPage(next: 'chat' | 'evaluation') {
+  function selectPage(next: Page) {
     setReviewId(null);
     setPage(next);
     drawer.current?.close();
@@ -125,6 +166,7 @@ export default function App() {
           <nav aria-label="منوی اصلی">
             <button aria-label="مکالمه" title={sidebar && compact ? 'مکالمه' : undefined} aria-current={page === 'chat' ? 'page' : undefined} onClick={() => selectPage('chat')}><Icon name="chat" /><span className="menu-label">مکالمه</span></button>
             <button aria-label="ارزیابی" title={sidebar && compact ? 'ارزیابی' : undefined} aria-current={page === 'evaluation' ? 'page' : undefined} onClick={() => selectPage('evaluation')}><Icon name="chart" /><span className="menu-label">ارزیابی</span></button>
+            <button aria-label="پروفایل" title={sidebar && compact ? 'پروفایل' : undefined} aria-current={page === 'profile' ? 'page' : undefined} onClick={() => selectPage('profile')}><Icon name="user" /><span className="menu-label">پروفایل</span></button>
           </nav>
           <div className="drawer-account">
             <span className="account-name menu-label"><Icon name="user" /> <bdi>{user.username}</bdi></span>
@@ -137,7 +179,7 @@ export default function App() {
       <header className="topbar">
         <button type="button" className="icon-button" aria-label={sidebar ? (compact ? 'نمایش متن منو' : 'نمایش فقط آیکن‌های منو') : 'باز کردن منو'}
           aria-controls="dashboard-menu" aria-haspopup={sidebar ? undefined : 'dialog'} aria-expanded={sidebar ? !compact : menuOpen} onClick={openMenu}><Icon name="menu" /></button>
-        <h1>{page === 'chat' ? 'مکالمه' : 'ارزیابی'}</h1>
+        <h1>{pageTitle[page]}</h1>
         {themeButton}
       </header>
       <div className="shell-layout">
@@ -146,8 +188,10 @@ export default function App() {
             onClose={() => setMenuOpen(false)} onClick={event => { if (event.target === event.currentTarget) event.currentTarget.close(); }}>{menu}</dialog>}
         <div className="shell-content">
           {error && <p role="alert">{error}</p>}
-          {page === 'chat' ? <SessionRoom key={reviewId ?? 'current'} reviewId={reviewId} back={() => selectPage('evaluation')} />
-            : <Evaluations open={id => { setReviewId(id); setPage('chat'); }} />}
+          {page === 'chat' ? <SessionRoom key={reviewId ?? 'current'} reviewId={reviewId} back={() => selectPage('evaluation')}
+            openProfile={() => selectPage('profile')} />
+            : page === 'evaluation' ? <Evaluations open={id => { setReviewId(id); setPage('chat'); }} />
+            : <Profile user={user} onSave={setUser} />}
         </div>
       </div>
     </div>

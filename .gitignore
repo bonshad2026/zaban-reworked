@@ -3,6 +3,8 @@ __pycache__/
 *.py[cod]
 .env
 .ai.env
+/.postgres.env
+/.liara-token
 node_modules/
 dist/
 *.sqlite3

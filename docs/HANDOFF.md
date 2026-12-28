@@ -1,5 +1,114 @@
 # راهنمای ادامه کار زابان
 
+## Temporary message details
+
+The two ! buttons fetch owner-only details on demand. The learner dialog
+shows stored IPA and timings; the teacher dialog shows the original response
+as cards and expandable raw JSON. Remove MessageDetails, its CSS and the
+message_details route when review ends.
+
+## Internal turn feedback (2026-12-27)
+
+The turn prompt checks clear sound and stress differences even when
+speech is intelligible. It omits the general transcription-error exception
+and still excludes uncertain IPA and ordinary accent variants.
+
+The teacher returns a spoken reply and up to three private observations.
+The latest learner text and ordered IPA are separate from four prior turns.
+Observations are stored in ai_replies.assessment and inform the final report
+without changing its scoring rules. The opener stays separate.
+The original teacher completion is stored in ai_replies.raw_response for
+local review. Chat returns only the transcript and spoken reply, without
+IPA, timing details, raw responses or private notes.
+
+## Gemini voice transcript and pronunciation (2026-12-23)
+
+One Liara Gemini request per processed voice message replaces Whisper and
+the separate pronunciation preview. Chat shows heard IPA below each word
+when available. The stored transcript and tutor input come from joining
+those same words with spaces. Corrections are not requested or displayed.
+Gemini timings are approximate and displayed as such; fluency uses measured
+pacing for new recordings. Old messages keep their stored transcripts.
+
+## Whisper language selection (2026-12-23)
+
+Liara Whisper defaults to English (`LIARA_STT_LANGUAGE=en`) instead of
+automatic language detection. The request still uses the transcription
+endpoint and includes both word and segment timestamps.
+
+## Experimental pronunciation preview (2026-12-23)
+
+Voice messages can request an on-demand pronunciation preview from Liara
+Gemini using the original recording. The preview lists heard and target IPA
+and marks uncertain words. It is separate from the raw transcript and does
+not change evaluation scores. `LIARA_PRONUNCIATION_MODEL` overrides the default
+`google/gemini-3.8-flash` and uses the existing Liara STT credentials.
+
+## Word and segment timing (2026-12-23)
+
+Liara Whisper requests word and segment timings together and prompts for
+verbatim learner speech. New messages expose timings and gaps in chat; the
+assessment uses stored word timings for fluency. Segment boundaries are not
+necessarily sentence boundaries. Transcription cannot establish pronunciation
+errors by itself. Existing transcripts are not regenerated.
+
+## Conversation setup and report (2026-12-19)
+
+Completed reports can be reassessed with the currently configured model.
+The previous result stays visible until the new assessment succeeds. The
+report shows the model's Persian text without a word replacement table.
+
+The custom topic field keeps only the first three words during typing or paste.
+An in-app dialog confirms replacement of the active conversation.
+The tutor opener asks one short, concrete question about the selected topic.
+Incomplete opening questions are retried once with a larger token budget;
+if both attempts fail, chat offers its standard reply retry action.
+
+The learner chooses 1–10 minutes of submitted voice and a preset or custom
+topic of at most three words. The tutor starts with a question on that topic.
+Replacing an active session requires confirmation and preserves its chat
+without generating a report. The report button floats on the right with
+space below the last message; report styling and prompts improve Persian
+spacing. Existing report text is preserved.
+
+## Liara transcription (2026-12-17)
+
+Accuracy now accepts clear, quoted errors in short samples; an error-free
+score still requires 25 learner words. When word timings are missing,
+evaluation measures average pace and quiet intervals from the recording
+locally, without another model or API key. This supports sustained speech
+and pauses, but not detailed pacing or conversational repairs.
+
+The single inline worker and SQLite queue remain. Only audio conversion runs
+locally. Removed stale model startup references; the voice clock still uses
+FFmpeg decoding to measure submitted audio. Local Liara smoke test returned
+the expected English transcript in 2.75 seconds with no word timings.
+Docker rebuild and deployment are pending. See the README for settings.
+
+## انتخاب فعلی استقرار لیارا (قبل از تغییر رونویسی)
+
+رونویسی با یک worker داخل بک‌اند `zaban` و همان SQLite روی دیسک `main` باقی می‌ماند. گزینهٔ PostgreSQL و worker جدا فعلاً فعال نمی‌شود.
+
+## گزینهٔ آینده: صف مشترک PostgreSQL
+
+وب و worker جدا از یک `DATABASE_URL` استفاده می‌کنند. روی وب، `ZABAN_INLINE_TRANSCRIPTION=0` را تنظیم کنید. worker از `backend/Dockerfile.worker` ساخته می‌شود. هر کار مهلت اختصاصی دارد؛ worker دیگر یا راه‌اندازی دوباره کار فعال را تصاحب نمی‌کند. اتصال PostgreSQL در `.postgres.env` محرمانه است. تغییر اتصال، کاربران یا داده‌های SQLite را منتقل نمی‌کند؛ پیش از جابه‌جایی محیط فعال، بکاپ و انتقال داده لازم است.
+
+## به‌روزرسانی پیام‌های منتظر
+
+تاریخچهٔ چت هنگام باز شدن یک‌بار خوانده می‌شود. تا وقتی پیام منتظر رونویسی یا پاسخ است، مرورگر از اتصال SSE استفاده می‌کند؛ سرور فقط وضعیت پیام‌های مورد انتظار را بررسی می‌کند و فقط تغییرات را می‌فرستد. پس از آخرین نتیجه اتصال بسته می‌شود. صف رونویسی مستقل از این تغییر است؛ برای پردازش موازی روی لیارای کم‌حافظه، رونویسی باید به سرویس یا پردازه‌های جدا منتقل شود.
+
+## جلوگیری از گیر کردن رونویسی
+
+مدل رونویسی با اولین ویس در پردازهٔ جدا بار می‌شود. اگر رونویسی از مهلت ۱۲۰ ثانیه بگذرد یا پردازه از کار بیفتد، همان ویس ناموفق می‌شود و صف ادامه پیدا می‌کند. در راه‌اندازی مجدد، ویس‌های قطع‌شده ناموفق می‌شوند و ویس‌های منتظر در صف می‌مانند. این تغییر محدودیت حافظهٔ لیارا را برطرف نمی‌کند.
+
+## بستهٔ استقرار لیارا
+
+`Dockerfile.liara` فرانت‌اند و API را روی پورت ۸۰۳۰ و یک آدرس سرو می‌کند. دیسک دائمی روی `/data` برای SQLite و مدل‌های رونویسی لازم است. کلید مدیریت لیارا در `.liara-token` فقط برای CLI است؛ کلیدهای AI و TTS باید در متغیرهای محیطی برنامه تعریف شوند. استقرار عمومی با دیتابیس تازه آغاز می‌شود و کاربران آزمایشی محلی را فعال نمی‌کند.
+
+## سطح زبان در پروفایل
+
+کاربر در «پروفایل» یکی از سطوح A1 تا C2 را ذخیره می‌کند. سرور برای شروع جلسهٔ تازه سطح می‌خواهد و همان سطح را روی جلسه ثبت می‌کند. تغییر بعدی پروفایل فقط روی جلسه‌های تازه اثر دارد. پاسخ عادی و پایانی و ارزیابی و تلاش دوباره از سطح خود جلسه استفاده می‌کنند. معیارهای کارنامه و امتیاز ۱ تا ۵ باقی مانده‌اند، اما شاهدها با انتظار همان سطح سنجیده می‌شوند. این نمره سطح‌سنجی رسمی نیست. برای جلسه‌های قدیمی بدون سطح، منطق قبلی حفظ شده است. ستون‌های جدید SQLite در شروع برنامه بدون حذف داده اضافه می‌شوند.
+
 ## شروع مکالمهٔ تازه
 
 چت و پنجرهٔ کارنامه کلیدهای جداگانه دارند تا React هنگام شروع جلسهٔ تازه، حباب‌های چت قبلی را از صفحه بردارد. روش بازبینی و وضعیت کار جلسه در [جمع‌بندی جلسه](SESSION-SUMMARY.md) ثبت شده است.
@@ -61,12 +170,12 @@
 | [AudioPlayer.tsx](../frontend/src/AudioPlayer.tsx)، [style.css](../frontend/src/style.css) | پخش صدا، ظاهر چت و تم‌ها |
 | [main.py](../backend/app/main.py)، [api.py](../backend/app/api.py) | شروع سرویس و پردازشگرها، نشست و API پیام‌ها |
 | [db.py](../backend/app/db.py) | مدل‌ها و اتصال پایگاه داده |
-| [speech.py](../backend/app/speech.py) | صف تبدیل صدا، WhisperX و زمان‌بندی واژه‌ها |
+| [speech.py](../backend/app/speech.py) | صف تبدیل صدا، لیارا و زمان‌بندی واژه‌ها |
 | [ai.py](../backend/app/ai.py) | صف پاسخ، دستور اولیه و ساخت تاریخچه برای GapGPT |
 
 دستورهای داکر و HTTPS موبایل در [README](../README.md) هستند. آدرس محلی پیش‌فرض `http://127.0.0.1:8031` است. تنظیمات `AI_PROVIDER`، `AI_BASE_URL`، `AI_MODEL` و `AI_API_KEY` از فایل `.ai.env` به بک‌اند می‌رسند. کلید را در مستندات یا فرانت وارد نکنید. بعد از تغییر تنظیمات، کانتینر بک‌اند را با `docker compose up -d --no-deps --force-recreate backend` دوباره ایجاد کنید.
 
-ولوم `demo-data` تاریخچه و `whisper-models` وزن‌های مدل را نگه می‌دارند. فعلا یک فرایند بک‌اند اجرا کنید تا بازیابی صف هنگام شروع درست کار کند. تغییر `DATABASE_URL` ردیف‌های موجود را منتقل نمی‌کند.
+ولوم `demo-data` تاریخچه را نگه می‌دارد. فعلا یک فرایند بک‌اند اجرا کنید تا بازیابی صف هنگام شروع درست کار کند. تغییر `DATABASE_URL` ردیف‌های موجود را منتقل نمی‌کند.
 
 برای هر پاسخ، دستور مشترک همراه حداکثر ۱۲ پیام اخیر همان حساب (با احتساب پیام جاری) و جواب‌های آماده آن‌ها فرستاده می‌شود. در پیام صوتی، متن تبدیل‌شده به مدل می‌رسد. شناسه جداگانه برای گفت‌وگو نداریم و ری‌استارت عادی تاریخچه را پاک نمی‌کند.
 

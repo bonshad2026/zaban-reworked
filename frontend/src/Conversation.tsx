@@ -3,17 +3,21 @@ import type { FormEvent } from 'react';
 import { api } from './api';
 import Icon from './Icon';
 import AudioPlayer from './AudioPlayer';
+import MessageDetails from './MessageDetails';
 import type { Session } from './Sessions';
 
 type Message = {
-  id: number; text: string | null; audio_url: string | null;
-  transcription?: { status: 'pending' | 'done' | 'empty' | 'failed'; text: string | null } | null;
+  id: number; text: string | null; audio_url: string | null; kind?: string | null;
+  transcription?: {
+    status: 'pending' | 'done' | 'empty' | 'failed'; text: string | null;
+  } | null;
   reply?: { status: 'pending' | 'done' | 'failed' | 'skipped'; text: string | null; audio_status: 'pending' | 'done' | 'failed' | null; audio_url: string | null } | null;
 };
 type Capture = { recorder: MediaRecorder; stream: MediaStream; discard: boolean; timer?: number };
 
 export default function Conversation({ sessionId, canSend, onSession }: { sessionId: number; canSend: boolean; onSession: (session: Session) => void }) {
   const [messages, setMessages] = useState<Message[]>([]);
+  const [loaded, setLoaded] = useState(false);
   const [retrying, setRetrying] = useState<number[]>([]);
   const [draft, setDraft] = useState('');
   const [voice, setVoice] = useState<'idle' | 'request' | 'recording' | 'ready'>('idle');
@@ -34,15 +38,20 @@ export default function Conversation({ sessionId, canSend, onSession }: { sessio
   useEffect(() => {
     const generation = ++lifetime.current;
     api<Message[]>('/messages' + query).then(items => {
-      if (lifetime.current === generation) setMessages(current => {
+      if (lifetime.current !== generation) return;
+      setLoaded(true);
+      setMessages(current => {
         const known = new Set(items.map(item => item.id));
         return [...items, ...current.filter(item => !known.has(item.id))];
       });
     }).catch(() => { if (lifetime.current === generation) setError('بارگیری پیام‌ها انجام نشد.'); });
     return () => { lifetime.current++; stop(true); };
   }, [query]);
-  const pending = messages.some(message => message.transcription?.status === 'pending' || message.reply?.status === 'pending' || message.reply?.audio_status === 'pending');
+  const pendingParams = messages.filter(message => message.transcription?.status === 'pending'
+    || message.reply?.status === 'pending').slice(0, 100).map(message => '&ids=' + message.id).join('');
   const latestMessage = messages.at(-1);
+  const opener = messages.find(message => message.kind === 'opener');
+  const canCompose = canSend && loaded && (!opener || opener.reply?.status === 'done');
   const latestId = latestMessage?.id;
   const latestTranscriptionStatus = latestMessage?.transcription?.status;
   const latestReplyStatus = latestMessage?.reply?.status;
@@ -51,23 +60,16 @@ export default function Conversation({ sessionId, canSend, onSession }: { sessio
     if (list.current) list.current.scrollTop = list.current.scrollHeight;
   }, [latestId, latestTranscriptionStatus, latestReplyStatus, latestAudioStatus]);
   useEffect(() => {
-    if (!pending) return;
-    const controller = new AbortController();
-    let timer: number;
-    async function refresh() {
-      try {
-        const items = await api<Message[]>('/messages' + query, { signal: controller.signal });
-        if (controller.signal.aborted) return;
-        const updates = new Map(items.map(item => [item.id, item]));
-        setMessages(current => current.map(item => updates.get(item.id) ?? item));
-      } catch {
-        if (controller.signal.aborted) return;
-      }
-      timer = window.setTimeout(refresh, 750);
-    }
-    timer = window.setTimeout(refresh, 750);
-    return () => { controller.abort(); window.clearTimeout(timer); };
-  }, [pending, query]);
+    if (!pendingParams) return;
+    const stream = new EventSource('/api/messages/events' + query + pendingParams);
+    stream.onmessage = event => {
+      const items = JSON.parse(event.data) as Message[];
+      const updates = new Map(items.map(item => [item.id, item]));
+      setMessages(current => current.map(item => updates.get(item.id) ?? item));
+    };
+    stream.addEventListener('complete', () => stream.close());
+    return () => stream.close();
+  }, [pendingParams, query]);
   useEffect(() => {
     if (!canSend) cancel();
   }, [canSend]);
@@ -182,7 +184,7 @@ export default function Conversation({ sessionId, canSend, onSession }: { sessio
     <main className="chat" aria-label="مکالمه">
       <div className="messages" ref={list} role="log" aria-label="پیام‌ها">
         {!messages.length && <div className="empty"><span className="brand-mark"><Icon name="chat" /></span><h2>مکالمه را شروع کنید</h2><p>پیام بنویسید یا صدایتان را ضبط کنید</p></div>}
-        {messages.map(message => <div className="chat-turn" key={message.id}><div className={message.audio_url ? 'bubble bubble-audio' : 'bubble'}>
+        {messages.map(message => <div className="chat-turn" key={message.id}>{message.kind !== 'opener' && <div className={message.audio_url ? 'bubble bubble-audio' : 'bubble'}>
           {message.audio_url ? <>
             <AudioPlayer src={message.audio_url} label="پیام صوتی" compact />
             {message.transcription?.status === 'pending' && <p className="transcript-status" role="status"><span className="spinner" /> در حال تبدیل صدا به متن</p>}
@@ -190,10 +192,12 @@ export default function Conversation({ sessionId, canSend, onSession }: { sessio
             {message.transcription?.status === 'empty' && <p className="transcript-status">گفتاری در این ضبط پیدا نشد.</p>}
             {message.transcription?.status === 'failed' && <p className="transcript-status">تبدیل صدا به متن انجام نشد.</p>}
           </> : <div dir="auto">{message.text}</div>}
-        </div>
+          <MessageDetails id={message.id} side="learner" />
+        </div>}
         {message.reply?.status === 'done' && <div className={message.reply.audio_url ? 'bubble ai-bubble has-reply-audio' : 'bubble ai-bubble'}>
           <div dir="auto">{message.reply.text}</div>
-          {message.reply.audio_url && <AudioPlayer src={message.reply.audio_url} label="صدای پاسخ" autoPlayOnce={sentHere.current.has(message.id)} compact />}
+          <MessageDetails id={message.id} side="teacher" />
+          {message.reply.audio_url && <AudioPlayer src={message.reply.audio_url} label="صدای پاسخ" autoPlayOnce={sentHere.current.has(message.id) || (canSend && message.kind === 'opener')} compact />}
           {message.reply.audio_status === 'failed' && <p className="transcript-status">صدای پاسخ آماده نشد.</p>}
         </div>}
         {message.reply?.status === 'pending' && message.transcription?.status !== 'pending' &&
@@ -205,7 +209,7 @@ export default function Conversation({ sessionId, canSend, onSession }: { sessio
         </div>)}
       </div>
       {error && !voiceOpen && <p className="chat-error" role="alert">{error}</p>}
-      {canSend && <form className="composer" onSubmit={send}>
+      {canCompose && <form className="composer" onSubmit={send}>
         <textarea dir="auto" rows={1} maxLength={8000} aria-label="پیام" placeholder="پیام بنویسید…" value={draft} onChange={event => setDraft(event.target.value)}
           onKeyDown={event => { if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) { event.preventDefault(); event.currentTarget.form?.requestSubmit(); } }} />
         <button type="button" className="icon-button" ref={voiceButton} aria-label="ضبط صدا" disabled={busy} onClick={start}><Icon name="mic" /></button>
