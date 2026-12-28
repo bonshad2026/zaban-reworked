@@ -9,6 +9,7 @@ node_modules/
 dist/
 *.sqlite3
 *.sqlite3-*
+*.sqlite3.new
 zaban-rework-local-ca.crt
 /liara-*.wav
 /liara-*.mp3

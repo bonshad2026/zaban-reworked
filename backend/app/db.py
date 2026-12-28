@@ -1,7 +1,7 @@
 import os
 from pathlib import Path
 
-from sqlalchemy import JSON, Double, ForeignKey, LargeBinary, String, Text, create_engine, or_, and_
+from sqlalchemy import JSON, CheckConstraint, Double, ForeignKey, LargeBinary, String, Text, create_engine, or_, and_
 from sqlalchemy.engine import make_url
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship, sessionmaker
 
@@ -15,6 +15,32 @@ Session = sessionmaker(engine)
 
 class Base(DeclarativeBase):
     pass
+
+
+class OxfordItem(Base):
+    __tablename__ = "oxford_items"
+    __table_args__ = (
+        CheckConstraint("item_type IN ('word', 'phrase')", name="ck_lexical_items_type"),
+        CheckConstraint(
+            "grammatical_role IN ('noun', 'verb', 'adjective', 'adverb', 'pronoun', "
+            "'preposition', 'conjunction', 'determiner', 'exclamation', 'number', "
+            "'article', 'indefinite_article', 'definite_article', 'modal_verb', "
+            "'auxiliary_verb', 'linking_verb')",
+            name="ck_lexical_items_grammatical_role",
+        ),
+        CheckConstraint("level IN ('A1', 'A2', 'B1', 'B2', 'C1', 'C2')", name="ck_lexical_items_level"),
+        CheckConstraint(
+            "source IN ('oxford_3000', 'oxford_5000', 'oxford_phrase_list')",
+            name="ck_lexical_items_source",
+        ),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    value: Mapped[str] = mapped_column(Text)
+    item_type: Mapped[str] = mapped_column(String(12))
+    grammatical_role: Mapped[str | None] = mapped_column(String(20))
+    level: Mapped[str | None] = mapped_column(String(2))
+    source: Mapped[str] = mapped_column(String(24))
 
 
 def initialize():

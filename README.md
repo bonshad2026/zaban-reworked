@@ -2,11 +2,18 @@
 
 Two independent applications: a FastAPI backend and a React/Vite frontend.
 
+The Oxford vocabulary table is described in [docs/oxford-items.md](docs/oxford-items.md).
+To inspect the SQLite database in VS Code, see [docs/sqlite-vscode.md](docs/sqlite-vscode.md).
+
 ## Local Docker demo
 
 Run `docker compose up -d --build` from the project root and open
 `http://127.0.0.1:8031`. This setup enables the two demo accounts,
-binds to localhost by default, and keeps SQLite in the Compose volume.
+binds to localhost by default, and keeps SQLite in the Docker `demo-data` volume.
+
+On Windows, double-click `start-docker.exe` in the project root. It rebuilds
+the images and recreates the services to apply changes, then opens the browser.
+Docker reuses cached build layers when possible; the database file is retained.
 
 To view the demo from a phone on the same trusted local network, set
 `ZABAN_BIND_IP` to the computer's LAN IP and run
@@ -24,37 +31,14 @@ Transfer the public CA certificate to your test phone directly and install
 it as a CA certificate. Then open `https://192.168.1.101:8444` and allow
 microphone access. Keep the Caddy data volume to retain the same CA.
 
-## Backend (Python 3.11+)
-
-From `backend/` in PowerShell:
-
-```powershell
-py -3 -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -r requirements.txt
-$env:ZABAN_DEMO_USERS = "1"
-.\.venv\Scripts\python.exe -m uvicorn app.main:app --reload --port 8030
-```
-
-The API runs at `http://127.0.0.1:8030`. Check `/health` for
-`{"status":"ok"}` and open `/docs` for the API documentation.
+## Application
 
 The demo flag seeds `hamze` and `ghanbari` with password `123456`.
 Use it only with a local development database: turning the flag off
 does not remove accounts that were already seeded.
 
-## Frontend (Node.js 22.12+)
-
-From `frontend/` in a separate terminal:
-
-```powershell
-npm.cmd install
-npm.cmd run dev
-```
-
-Open `http://localhost:5173`. Run `npm.cmd run build` to type-check
-and build the frontend. Vite forwards `/api` to the backend. For a
-deployment, serve the frontend and proxy `/api` on the same origin;
-set `ZABAN_SECURE_COOKIE=1` on the HTTPS backend.
+Docker Desktop must be running. The launcher uses the project Compose file;
+its source is `scripts/start-docker-launcher.cs`.
 
 The conversation saves text and recorded audio per account. A recording
 can be previewed, discarded, or sent. Microphone access needs localhost
@@ -86,6 +70,16 @@ measured pacing from the audio.
 
 ## Database
 
+The shared Compose configuration stores SQLite at `/data/zaban.sqlite3` in
+the Docker `demo-data` volume. The backend URL in this configuration is fixed;
+`.env` alone does not override it. An older `data/zaban.sqlite3` may exist from
+the previous local configuration; it is not automatically merged with the
+Docker volume.
+Compose optionally passes `.ai.env` to the backend. `.postgres.env` is used
+only with the optional PostgreSQL Compose configuration.
+The SQLite database is excluded from Git, and a new database does not contain
+the Oxford entries until they are imported; see `docs/oxford-items.md`.
+
 For shared PostgreSQL and separate transcription locally, set `DATABASE_URL`
 in the ignored root file `.postgres.env`, then use
 `docker compose --env-file .postgres.env -f compose.yaml -f compose.postgres.yaml up -d --build`.
@@ -94,7 +88,7 @@ Scale the `speech` service to run workers in parallel. On Liara set the same
 The worker uses `backend/Dockerfile.worker`, port 8030, and needs the same Liara transcription settings.
 The existing SQLite deployment remains available until explicitly switched.
 
-The default database is `backend/zaban.sqlite3`. Tables are built from
+Without `DATABASE_URL`, the backend default is `backend/zaban.sqlite3`. Tables are built from
 SQLAlchemy models shared by both engines. To start with a fresh
 PostgreSQL database, create it first and then set:
 

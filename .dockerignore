@@ -8,6 +8,7 @@
 .ai.env
 .postgres.env
 .liara-token
+/download
 **/*.wav
 **/*.mp3
 **/*.pcm
