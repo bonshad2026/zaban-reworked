@@ -30,6 +30,8 @@ def initialize():
             ("conversation_sessions", "language_level", "VARCHAR(2)"),
             ("conversation_sessions", "topic", "VARCHAR(120)"),
             ("messages", "kind", "VARCHAR(12)"),
+            ("ai_replies", "assessment", "JSON"),
+            ("ai_replies", "raw_response", "TEXT"),
             ("transcriptions", "claim_until", "DOUBLE PRECISION"),
             ("transcriptions", "segments", "JSON"),
         ):
@@ -71,6 +73,8 @@ class AIReply(Base):
     message_id: Mapped[int] = mapped_column(ForeignKey("messages.id"), primary_key=True)
     status: Mapped[str] = mapped_column(String(12), index=True)
     text: Mapped[str | None] = mapped_column(Text)
+    assessment: Mapped[list[dict] | None] = mapped_column(JSON)
+    raw_response: Mapped[str | None] = mapped_column(Text)
     speech: Mapped["ReplySpeech | None"] = relationship(lazy="joined")
 
 

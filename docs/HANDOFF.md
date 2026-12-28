@@ -1,5 +1,26 @@
 # راهنمای ادامه کار زابان
 
+## Temporary message details
+
+The two ! buttons fetch owner-only details on demand. The learner dialog
+shows stored IPA and timings; the teacher dialog shows the original response
+as cards and expandable raw JSON. Remove MessageDetails, its CSS and the
+message_details route when review ends.
+
+## Internal turn feedback (2026-12-27)
+
+The turn prompt checks clear sound and stress differences even when
+speech is intelligible. It omits the general transcription-error exception
+and still excludes uncertain IPA and ordinary accent variants.
+
+The teacher returns a spoken reply and up to three private observations.
+The latest learner text and ordered IPA are separate from four prior turns.
+Observations are stored in ai_replies.assessment and inform the final report
+without changing its scoring rules. The opener stays separate.
+The original teacher completion is stored in ai_replies.raw_response for
+local review. Chat returns only the transcript and spoken reply, without
+IPA, timing details, raw responses or private notes.
+
 ## Gemini voice transcript and pronunciation (2026-12-23)
 
 One Liara Gemini request per processed voice message replaces Whisper and

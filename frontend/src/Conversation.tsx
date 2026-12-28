@@ -3,44 +3,17 @@ import type { FormEvent } from 'react';
 import { api } from './api';
 import Icon from './Icon';
 import AudioPlayer from './AudioPlayer';
+import MessageDetails from './MessageDetails';
 import type { Session } from './Sessions';
-
-type TranscriptWord = { word: string; heard_ipa?: string | null; start?: number; end?: number };
 
 type Message = {
   id: number; text: string | null; audio_url: string | null; kind?: string | null;
   transcription?: {
     status: 'pending' | 'done' | 'empty' | 'failed'; text: string | null;
-    words?: TranscriptWord[] | null;
-    segments?: { text: string; start: number; end: number }[] | null;
   } | null;
   reply?: { status: 'pending' | 'done' | 'failed' | 'skipped'; text: string | null; audio_status: 'pending' | 'done' | 'failed' | null; audio_url: string | null } | null;
 };
 type Capture = { recorder: MediaRecorder; stream: MediaStream; discard: boolean; timer?: number };
-
-function Transcript({ transcription }: { transcription: NonNullable<Message['transcription']> }) {
-  const words = transcription.words ?? [];
-  const segments = transcription.segments ?? [];
-  const hasPronunciation = words.some(word => 'heard_ipa' in word);
-  const timedWords = words.filter((word): word is TranscriptWord & { start: number; end: number } =>
-    typeof word.start === 'number' && typeof word.end === 'number');
-  return <>
-    {hasPronunciation ? <p className="transcript transcript-words" dir="ltr">
-      {words.map(({ word, heard_ipa }, index) => <ruby key={index}>{word}<rt>{heard_ipa ?? ''}</rt></ruby>)}
-    </p> : <p className="transcript" dir="auto">{transcription.text}</p>}
-    {!!(timedWords.length || segments.length) && <details>
-      <summary>{hasPronunciation ? 'زمان‌بندی تقریبی گفتار' : 'زمان‌بندی گفتار'}</summary>
-      {!!segments.length && <><p>قطعه‌های گفتار (ثانیه)</p><ul dir="ltr">
-        {segments.map(({ text, start, end }, index) => <li key={index}>{start.toFixed(2)}–{end.toFixed(2)} · {text}</li>)}
-      </ul></>}
-      {!!timedWords.length && <><p>واژه‌ها (ثانیه)</p><ul dir="ltr">
-        {timedWords.map(({ word, start, end }, index) => <li key={index}>{start.toFixed(2)}–{end.toFixed(2)} · {word}
-          {timedWords.length === words.length && index > 0 && ` · +${Math.max(0, start - timedWords[index - 1].end).toFixed(2)}s`}
-        </li>)}
-      </ul></>}
-    </details>}
-  </>;
-}
 
 export default function Conversation({ sessionId, canSend, onSession }: { sessionId: number; canSend: boolean; onSession: (session: Session) => void }) {
   const [messages, setMessages] = useState<Message[]>([]);
@@ -215,13 +188,15 @@ export default function Conversation({ sessionId, canSend, onSession }: { sessio
           {message.audio_url ? <>
             <AudioPlayer src={message.audio_url} label="پیام صوتی" compact />
             {message.transcription?.status === 'pending' && <p className="transcript-status" role="status"><span className="spinner" /> در حال تبدیل صدا به متن</p>}
-            {message.transcription?.status === 'done' && <Transcript transcription={message.transcription} />}
+            {message.transcription?.status === 'done' && <p className="transcript" dir="auto">{message.transcription.text}</p>}
             {message.transcription?.status === 'empty' && <p className="transcript-status">گفتاری در این ضبط پیدا نشد.</p>}
             {message.transcription?.status === 'failed' && <p className="transcript-status">تبدیل صدا به متن انجام نشد.</p>}
           </> : <div dir="auto">{message.text}</div>}
+          <MessageDetails id={message.id} side="learner" />
         </div>}
         {message.reply?.status === 'done' && <div className={message.reply.audio_url ? 'bubble ai-bubble has-reply-audio' : 'bubble ai-bubble'}>
           <div dir="auto">{message.reply.text}</div>
+          <MessageDetails id={message.id} side="teacher" />
           {message.reply.audio_url && <AudioPlayer src={message.reply.audio_url} label="صدای پاسخ" autoPlayOnce={sentHere.current.has(message.id) || (canSend && message.kind === 'opener')} compact />}
           {message.reply.audio_status === 'failed' && <p className="transcript-status">صدای پاسخ آماده نشد.</p>}
         </div>}

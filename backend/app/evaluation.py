@@ -33,6 +33,9 @@ system = (
     "For other criteria, record only demonstrated strengths. If assessable but none are demonstrated, "
     "explain that judgment with a learner turn and exact quote at the top level. "
     "Judge coherence and interaction across turns; use tutor messages as context, not as learner evidence. "
+    "Use internal turn assessments as tentative observations. Verify them against the learner's words, "
+    "group repeated issues and consider later correct usage. Never sum turn scores or expose internal notes. "
+    "Use grammar for accuracy and vocabulary for range or word choice. "
     "Assess fluency from word timings or measured voice pacing. With pacing alone, judge sustained speech "
     "and disruptive pauses only; quiet intervals and average speed are approximate. Do not infer local "
     "pacing variation, hesitations or restarts from text alone. Mention when fluency is estimated. "
@@ -165,6 +168,8 @@ def process_next(stop=None):
                 text = message.text or (transcript.text if transcript else None)
                 if text:
                     turn = {"turn": len(turns) + 1, "text": text, "preceding_tutor": tutor}
+                    if message.reply and message.reply.assessment:
+                        turn["assessment"] = message.reply.assessment
                     if transcript and transcript.words and not any("heard_ipa" in word for word in transcript.words):
                         turn["timings"] = [[word["start"], word["end"]] for word in transcript.words]
                     if message.audio and len(turn.get("timings", ())) < 10:

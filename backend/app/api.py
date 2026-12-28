@@ -143,7 +143,7 @@ def show(message: Message):
         } if reply else None,
         "transcription": {
             "status": "pending" if transcription.status == "processing" else transcription.status,
-            "text": transcription.text, "words": transcription.words, "segments": transcription.segments,
+            "text": transcription.text,
         } if transcription else None,
     }
 
@@ -339,6 +339,20 @@ def retry_reply(message_id: int, user: CurrentUser, db: DB):
         raise HTTPException(409)
     db.commit()
     return show(message)
+
+
+@router.get("/messages/{message_id}/details/{side}")
+def message_details(message_id: int, side: str, user: CurrentUser, db: DB, response: Response):
+    message = db.scalar(select(Message).where(Message.id == message_id, Message.user_id == user.id))
+    if not message:
+        raise HTTPException(404)
+    response.headers["Cache-Control"] = "private, no-store"
+    if side == "learner":
+        transcript = message.transcription
+        return {"words": transcript.words or [], "segments": transcript.segments or []} if transcript else {}
+    if side == "teacher" and message.reply and message.reply.status == "done":
+        return {"raw": message.reply.raw_response, "reply": message.reply.text}
+    raise HTTPException(404)
 
 
 @router.get("/messages/{message_id}/audio")
