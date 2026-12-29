@@ -1,8 +1,13 @@
 import argparse
 import json
 import sqlite3
+import sys
 from collections import Counter
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+sys.path.insert(0, str(Path.cwd()))
+from context import VOCABULARY_CATEGORIES
 
 
 ROLES = {
@@ -10,11 +15,7 @@ ROLES = {
     "prep.": "preposition", "pron.": "pronoun", "conj.": "conjunction",
     "det.": "determiner", "num.": "number", "int.": "exclamation",
 }
-TOPICS = (
-    "education", "daily", "health", "society", "arts", "travel", "thinking",
-    "nature", "city", "work", "emotion", "economy", "technology", "media",
-    "sport", "history", "government", "science", "environment",
-)
+TOPICS = VOCABULARY_CATEGORIES
 COLUMNS = {
     "pronunciation_uk": "TEXT", "pronunciation_us": "TEXT", "senses": "JSON",
     "examples": "JSON", "collocations": "JSON", "word_family": "JSON",

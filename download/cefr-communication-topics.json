@@ -1,0 +1,1796 @@
+{
+  "title": "CEFR Communication Topics & Subtopics",
+  "description_fa": "دسته‌ها برای انتخاب واژگان کاندید هستند و ارتباط آن‌ها با موضوعات چندبه‌چند است. سطح CEFR هر واژه مستقل از موضوع باقی می‌ماند. زیرموضوع‌ها پیشنهادی هستند و فهرست رسمی منتشرشده توسط CEFR نیستند.",
+  "topics": [
+    {
+      "id": 1,
+      "topic": "Personal Identification",
+      "topic_fa": "هویت و اطلاعات شخصی",
+      "subtopics": [
+        {
+          "title": "Personal Details",
+          "categories": [
+            "society",
+            "daily"
+          ]
+        },
+        {
+          "title": "Name and Spelling",
+          "categories": [
+            "society",
+            "education"
+          ]
+        },
+        {
+          "title": "Age and Date of Birth",
+          "categories": [
+            "daily",
+            "society"
+          ]
+        },
+        {
+          "title": "Gender and Forms of Address",
+          "categories": [
+            "society",
+            "emotion"
+          ]
+        },
+        {
+          "title": "Nationality and Country of Origin",
+          "categories": [
+            "society",
+            "history",
+            "government"
+          ]
+        },
+        {
+          "title": "Address and Contact Details",
+          "categories": [
+            "daily",
+            "city",
+            "technology"
+          ]
+        },
+        {
+          "title": "Family Status",
+          "categories": [
+            "society",
+            "emotion"
+          ]
+        },
+        {
+          "title": "Occupation and Workplace",
+          "categories": [
+            "work",
+            "society",
+            "economy"
+          ]
+        },
+        {
+          "title": "Languages and Background",
+          "categories": [
+            "education",
+            "society"
+          ]
+        },
+        {
+          "title": "Physical Appearance",
+          "categories": [
+            "health",
+            "society"
+          ]
+        },
+        {
+          "title": "Personality and Personal Characteristics",
+          "categories": [
+            "emotion",
+            "thinking",
+            "society"
+          ]
+        },
+        {
+          "title": "Likes, Dislikes and Preferences",
+          "categories": [
+            "emotion",
+            "thinking",
+            "daily"
+          ]
+        },
+        {
+          "title": "Personal Belongings and Possessions",
+          "categories": [
+            "daily",
+            "economy"
+          ]
+        },
+        {
+          "title": "Life History and Personal Milestones",
+          "categories": [
+            "history",
+            "daily",
+            "society"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "topic": "House and Home, Environment",
+      "topic_fa": "خانه، محل سکونت و محیط پیرامون",
+      "subtopics": [
+        {
+          "title": "Types of Homes and Accommodation",
+          "categories": [
+            "city",
+            "daily",
+            "society"
+          ]
+        },
+        {
+          "title": "Rooms and Parts of a Home",
+          "categories": [
+            "daily",
+            "city"
+          ]
+        },
+        {
+          "title": "Furniture and Household Equipment",
+          "categories": [
+            "daily",
+            "arts",
+            "technology"
+          ]
+        },
+        {
+          "title": "Household Objects and Appliances",
+          "categories": [
+            "daily",
+            "technology"
+          ]
+        },
+        {
+          "title": "Rent, Ownership and Housing Arrangements",
+          "categories": [
+            "economy",
+            "society",
+            "government"
+          ]
+        },
+        {
+          "title": "Describing a Home",
+          "categories": [
+            "daily",
+            "arts"
+          ]
+        },
+        {
+          "title": "Location and Surroundings",
+          "categories": [
+            "city",
+            "nature",
+            "environment"
+          ]
+        },
+        {
+          "title": "Neighbours and Neighbourhood",
+          "categories": [
+            "society",
+            "city"
+          ]
+        },
+        {
+          "title": "Household Routines and Chores",
+          "categories": [
+            "daily"
+          ]
+        },
+        {
+          "title": "Repairs and Maintenance",
+          "categories": [
+            "daily",
+            "technology",
+            "work"
+          ]
+        },
+        {
+          "title": "Garden and Outdoor Spaces",
+          "categories": [
+            "nature",
+            "environment",
+            "daily"
+          ]
+        },
+        {
+          "title": "Living in a Town or Countryside",
+          "categories": [
+            "city",
+            "nature",
+            "environment",
+            "society"
+          ]
+        },
+        {
+          "title": "Moving House",
+          "categories": [
+            "daily",
+            "city",
+            "economy"
+          ]
+        },
+        {
+          "title": "Accommodation Problems",
+          "categories": [
+            "daily",
+            "society",
+            "economy",
+            "technology"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "topic": "Daily Life",
+      "topic_fa": "زندگی روزمره",
+      "subtopics": [
+        {
+          "title": "Daily Routines",
+          "categories": [
+            "daily"
+          ]
+        },
+        {
+          "title": "Getting Up and Going to Bed",
+          "categories": [
+            "daily",
+            "health"
+          ]
+        },
+        {
+          "title": "Personal Hygiene and Grooming",
+          "categories": [
+            "health",
+            "daily"
+          ]
+        },
+        {
+          "title": "Getting Dressed",
+          "categories": [
+            "daily",
+            "arts"
+          ]
+        },
+        {
+          "title": "Meals and Everyday Activities",
+          "categories": [
+            "daily",
+            "health"
+          ]
+        },
+        {
+          "title": "Household Responsibilities",
+          "categories": [
+            "daily",
+            "society"
+          ]
+        },
+        {
+          "title": "Workday and School Day",
+          "categories": [
+            "work",
+            "education",
+            "daily"
+          ]
+        },
+        {
+          "title": "Time, Dates and Schedules",
+          "categories": [
+            "daily",
+            "thinking"
+          ]
+        },
+        {
+          "title": "Frequency and Habits",
+          "categories": [
+            "daily",
+            "thinking"
+          ]
+        },
+        {
+          "title": "Weekdays and Weekends",
+          "categories": [
+            "daily",
+            "society"
+          ]
+        },
+        {
+          "title": "Public Holidays",
+          "categories": [
+            "history",
+            "society",
+            "government"
+          ]
+        },
+        {
+          "title": "Everyday Problems and Arrangements",
+          "categories": [
+            "daily",
+            "thinking",
+            "society"
+          ]
+        },
+        {
+          "title": "Changes in Routine",
+          "categories": [
+            "daily",
+            "thinking"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "topic": "Free Time and Entertainment",
+      "topic_fa": "اوقات فراغت و سرگرمی",
+      "subtopics": [
+        {
+          "title": "Leisure Time",
+          "categories": [
+            "daily",
+            "society"
+          ]
+        },
+        {
+          "title": "Hobbies and Interests",
+          "categories": [
+            "arts",
+            "sport",
+            "nature",
+            "thinking"
+          ]
+        },
+        {
+          "title": "Indoor and Outdoor Activities",
+          "categories": [
+            "daily",
+            "sport",
+            "nature"
+          ]
+        },
+        {
+          "title": "Games and Playing",
+          "categories": [
+            "sport",
+            "arts",
+            "technology"
+          ]
+        },
+        {
+          "title": "Sports and Exercise",
+          "categories": [
+            "sport",
+            "health"
+          ]
+        },
+        {
+          "title": "Sporting Events",
+          "categories": [
+            "sport",
+            "media",
+            "society"
+          ]
+        },
+        {
+          "title": "Radio and Television",
+          "categories": [
+            "media",
+            "technology"
+          ]
+        },
+        {
+          "title": "Films and Cinema",
+          "categories": [
+            "arts",
+            "media"
+          ]
+        },
+        {
+          "title": "Theatre and Concerts",
+          "categories": [
+            "arts",
+            "media"
+          ]
+        },
+        {
+          "title": "Music and Musical Activities",
+          "categories": [
+            "arts",
+            "media"
+          ]
+        },
+        {
+          "title": "Exhibitions and Museums",
+          "categories": [
+            "arts",
+            "history"
+          ]
+        },
+        {
+          "title": "Reading and Literature",
+          "categories": [
+            "arts",
+            "education",
+            "media"
+          ]
+        },
+        {
+          "title": "Intellectual and Artistic Activities",
+          "categories": [
+            "arts",
+            "thinking",
+            "education"
+          ]
+        },
+        {
+          "title": "Festivals and Cultural Events",
+          "categories": [
+            "arts",
+            "history",
+            "society"
+          ]
+        },
+        {
+          "title": "Going Out and Social Entertainment",
+          "categories": [
+            "society",
+            "daily",
+            "arts"
+          ]
+        },
+        {
+          "title": "Press and Publications",
+          "categories": [
+            "media",
+            "technology",
+            "society"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "topic": "Travel",
+      "topic_fa": "سفر",
+      "subtopics": [
+        {
+          "title": "Types and Purposes of Travel",
+          "categories": [
+            "travel",
+            "society"
+          ]
+        },
+        {
+          "title": "Planning and Preparing a Trip",
+          "categories": [
+            "travel",
+            "thinking",
+            "daily"
+          ]
+        },
+        {
+          "title": "Destinations and Itineraries",
+          "categories": [
+            "travel",
+            "city",
+            "nature"
+          ]
+        },
+        {
+          "title": "Transport and Means of Travel",
+          "categories": [
+            "travel",
+            "technology",
+            "city"
+          ]
+        },
+        {
+          "title": "Tickets, Reservations and Schedules",
+          "categories": [
+            "travel",
+            "economy",
+            "technology"
+          ]
+        },
+        {
+          "title": "Airports and Air Travel",
+          "categories": [
+            "travel",
+            "technology",
+            "city"
+          ]
+        },
+        {
+          "title": "Train and Bus Travel",
+          "categories": [
+            "travel",
+            "technology",
+            "city"
+          ]
+        },
+        {
+          "title": "Car Journeys and Driving",
+          "categories": [
+            "travel",
+            "technology"
+          ]
+        },
+        {
+          "title": "Accommodation During Travel",
+          "categories": [
+            "travel",
+            "daily",
+            "economy"
+          ]
+        },
+        {
+          "title": "Tourist Information and Sightseeing",
+          "categories": [
+            "travel",
+            "history",
+            "arts",
+            "nature"
+          ]
+        },
+        {
+          "title": "Luggage and Travel Documents",
+          "categories": [
+            "travel",
+            "daily",
+            "government"
+          ]
+        },
+        {
+          "title": "Border Control and Customs",
+          "categories": [
+            "travel",
+            "government",
+            "society"
+          ]
+        },
+        {
+          "title": "Travel Experiences",
+          "categories": [
+            "travel",
+            "emotion",
+            "history"
+          ]
+        },
+        {
+          "title": "Delays and Cancellations",
+          "categories": [
+            "travel",
+            "technology",
+            "society"
+          ]
+        },
+        {
+          "title": "Asking for and Giving Directions",
+          "categories": [
+            "travel",
+            "city",
+            "thinking"
+          ]
+        },
+        {
+          "title": "Holidays and Organised Tours",
+          "categories": [
+            "travel",
+            "society",
+            "arts",
+            "nature"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "topic": "Relations with Other People",
+      "topic_fa": "روابط با دیگران",
+      "subtopics": [
+        {
+          "title": "Family Relationships",
+          "categories": [
+            "society",
+            "emotion"
+          ]
+        },
+        {
+          "title": "Friends and Friendship",
+          "categories": [
+            "society",
+            "emotion"
+          ]
+        },
+        {
+          "title": "Acquaintances and Social Contacts",
+          "categories": [
+            "society"
+          ]
+        },
+        {
+          "title": "Meeting and Introducing People",
+          "categories": [
+            "society",
+            "daily"
+          ]
+        },
+        {
+          "title": "Socialising and Visiting",
+          "categories": [
+            "society",
+            "daily"
+          ]
+        },
+        {
+          "title": "Invitations and Arrangements",
+          "categories": [
+            "society",
+            "daily"
+          ]
+        },
+        {
+          "title": "Personal Opinions About People",
+          "categories": [
+            "thinking",
+            "emotion",
+            "society"
+          ]
+        },
+        {
+          "title": "Feelings and Emotions in Relationships",
+          "categories": [
+            "emotion",
+            "society"
+          ]
+        },
+        {
+          "title": "Agreement and Disagreement",
+          "categories": [
+            "thinking",
+            "emotion",
+            "society"
+          ]
+        },
+        {
+          "title": "Advice, Requests and Offers",
+          "categories": [
+            "society",
+            "thinking"
+          ]
+        },
+        {
+          "title": "Apologies, Thanks and Congratulations",
+          "categories": [
+            "society",
+            "emotion"
+          ]
+        },
+        {
+          "title": "Politeness and Social Conventions",
+          "categories": [
+            "society",
+            "history"
+          ]
+        },
+        {
+          "title": "Cooperation and Helping Others",
+          "categories": [
+            "society",
+            "emotion",
+            "work"
+          ]
+        },
+        {
+          "title": "Arguments and Misunderstandings",
+          "categories": [
+            "emotion",
+            "society",
+            "thinking"
+          ]
+        },
+        {
+          "title": "Conflict and Conflict Resolution",
+          "categories": [
+            "society",
+            "emotion",
+            "thinking",
+            "government"
+          ]
+        },
+        {
+          "title": "Social Roles and Responsibilities",
+          "categories": [
+            "society",
+            "government",
+            "work"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "topic": "Health and Body Care",
+      "topic_fa": "سلامت و مراقبت از بدن",
+      "subtopics": [
+        {
+          "title": "Parts of the Body",
+          "categories": [
+            "health",
+            "science"
+          ]
+        },
+        {
+          "title": "Physical Appearance and Body Description",
+          "categories": [
+            "health",
+            "society"
+          ]
+        },
+        {
+          "title": "Health and General Wellbeing",
+          "categories": [
+            "health",
+            "science"
+          ]
+        },
+        {
+          "title": "Common Illnesses and Symptoms",
+          "categories": [
+            "health",
+            "science"
+          ]
+        },
+        {
+          "title": "Pain, Injuries and Accidents",
+          "categories": [
+            "health",
+            "science",
+            "sport"
+          ]
+        },
+        {
+          "title": "Medical Appointments and Consultations",
+          "categories": [
+            "health",
+            "society"
+          ]
+        },
+        {
+          "title": "Doctors and Healthcare Professionals",
+          "categories": [
+            "health",
+            "work",
+            "society"
+          ]
+        },
+        {
+          "title": "Hospitals, Clinics and Pharmacies",
+          "categories": [
+            "health",
+            "city",
+            "society"
+          ]
+        },
+        {
+          "title": "Medicines and Treatment",
+          "categories": [
+            "health",
+            "science"
+          ]
+        },
+        {
+          "title": "Dental Care and Eye Care",
+          "categories": [
+            "health",
+            "science"
+          ]
+        },
+        {
+          "title": "Personal Hygiene and Body Care",
+          "categories": [
+            "health",
+            "daily"
+          ]
+        },
+        {
+          "title": "Exercise and Fitness",
+          "categories": [
+            "sport",
+            "health"
+          ]
+        },
+        {
+          "title": "Sleep and Rest",
+          "categories": [
+            "health",
+            "daily",
+            "science"
+          ]
+        },
+        {
+          "title": "Mental and Emotional Wellbeing",
+          "categories": [
+            "health",
+            "emotion",
+            "thinking"
+          ]
+        },
+        {
+          "title": "Diet and Healthy Habits",
+          "categories": [
+            "health",
+            "daily",
+            "science"
+          ]
+        },
+        {
+          "title": "Prevention and Vaccination",
+          "categories": [
+            "health",
+            "science"
+          ]
+        },
+        {
+          "title": "Emergencies and First Aid",
+          "categories": [
+            "health",
+            "science",
+            "society"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 8,
+      "topic": "Education",
+      "topic_fa": "آموزش",
+      "subtopics": [
+        {
+          "title": "Schools and Educational Institutions",
+          "categories": [
+            "education",
+            "society",
+            "city"
+          ]
+        },
+        {
+          "title": "Subjects and Fields of Study",
+          "categories": [
+            "education",
+            "science",
+            "arts"
+          ]
+        },
+        {
+          "title": "School Life and Classroom Activities",
+          "categories": [
+            "education",
+            "daily",
+            "society"
+          ]
+        },
+        {
+          "title": "Teachers, Students and Classmates",
+          "categories": [
+            "education",
+            "society"
+          ]
+        },
+        {
+          "title": "Timetables and Academic Schedules",
+          "categories": [
+            "education",
+            "daily"
+          ]
+        },
+        {
+          "title": "Learning Methods and Study Habits",
+          "categories": [
+            "education",
+            "thinking"
+          ]
+        },
+        {
+          "title": "Books and Learning Resources",
+          "categories": [
+            "education",
+            "arts",
+            "media"
+          ]
+        },
+        {
+          "title": "Homework and Assignments",
+          "categories": [
+            "education",
+            "thinking"
+          ]
+        },
+        {
+          "title": "Projects and Presentations",
+          "categories": [
+            "education",
+            "work",
+            "arts"
+          ]
+        },
+        {
+          "title": "Tests and Examinations",
+          "categories": [
+            "education",
+            "thinking"
+          ]
+        },
+        {
+          "title": "Grades, Results and Progress",
+          "categories": [
+            "education",
+            "thinking"
+          ]
+        },
+        {
+          "title": "Skills, Knowledge and Abilities",
+          "categories": [
+            "education",
+            "thinking",
+            "work"
+          ]
+        },
+        {
+          "title": "Languages and Language Learning",
+          "categories": [
+            "education",
+            "thinking",
+            "society"
+          ]
+        },
+        {
+          "title": "Higher Education and University Life",
+          "categories": [
+            "education",
+            "society",
+            "work"
+          ]
+        },
+        {
+          "title": "Vocational and Professional Training",
+          "categories": [
+            "education",
+            "work",
+            "economy"
+          ]
+        },
+        {
+          "title": "Educational Plans and Future Studies",
+          "categories": [
+            "education",
+            "thinking",
+            "work"
+          ]
+        },
+        {
+          "title": "Problems and Experiences in Education",
+          "categories": [
+            "education",
+            "emotion",
+            "society"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 9,
+      "topic": "Shopping",
+      "topic_fa": "خرید",
+      "subtopics": [
+        {
+          "title": "Shops and Types of Stores",
+          "categories": [
+            "economy",
+            "city",
+            "society"
+          ]
+        },
+        {
+          "title": "Products and Goods",
+          "categories": [
+            "economy",
+            "technology"
+          ]
+        },
+        {
+          "title": "Clothes, Shoes and Accessories",
+          "categories": [
+            "daily",
+            "arts",
+            "economy"
+          ]
+        },
+        {
+          "title": "Food Shopping and Groceries",
+          "categories": [
+            "daily",
+            "economy",
+            "health"
+          ]
+        },
+        {
+          "title": "Prices, Costs and Budgets",
+          "categories": [
+            "economy",
+            "thinking"
+          ]
+        },
+        {
+          "title": "Paying and Methods of Payment",
+          "categories": [
+            "economy",
+            "technology"
+          ]
+        },
+        {
+          "title": "Cash, Cards and Digital Payments",
+          "categories": [
+            "economy",
+            "technology"
+          ]
+        },
+        {
+          "title": "Asking About Products",
+          "categories": [
+            "economy",
+            "society"
+          ]
+        },
+        {
+          "title": "Comparing Products",
+          "categories": [
+            "economy",
+            "thinking"
+          ]
+        },
+        {
+          "title": "Sizes, Colours and Materials",
+          "categories": [
+            "arts",
+            "science",
+            "economy"
+          ]
+        },
+        {
+          "title": "Quality and Product Features",
+          "categories": [
+            "economy",
+            "science",
+            "technology"
+          ]
+        },
+        {
+          "title": "Discounts and Special Offers",
+          "categories": [
+            "economy"
+          ]
+        },
+        {
+          "title": "Choosing, Buying and Ordering",
+          "categories": [
+            "economy",
+            "thinking"
+          ]
+        },
+        {
+          "title": "Online Shopping",
+          "categories": [
+            "technology",
+            "economy",
+            "media"
+          ]
+        },
+        {
+          "title": "Receipts, Refunds and Exchanges",
+          "categories": [
+            "economy",
+            "society"
+          ]
+        },
+        {
+          "title": "Complaints and Customer Satisfaction",
+          "categories": [
+            "society",
+            "emotion",
+            "economy"
+          ]
+        },
+        {
+          "title": "Consumer Choices and Preferences",
+          "categories": [
+            "economy",
+            "thinking",
+            "emotion"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 10,
+      "topic": "Food and Drink",
+      "topic_fa": "غذا و نوشیدنی",
+      "subtopics": [
+        {
+          "title": "Types of Food and Ingredients",
+          "categories": [
+            "nature",
+            "health",
+            "science"
+          ]
+        },
+        {
+          "title": "Fruit and Vegetables",
+          "categories": [
+            "nature",
+            "health",
+            "environment"
+          ]
+        },
+        {
+          "title": "Basic Food Groups",
+          "categories": [
+            "health",
+            "science"
+          ]
+        },
+        {
+          "title": "Meals and Meal Times",
+          "categories": [
+            "daily",
+            "health"
+          ]
+        },
+        {
+          "title": "Food Preferences and Dislikes",
+          "categories": [
+            "emotion",
+            "health",
+            "daily"
+          ]
+        },
+        {
+          "title": "Cooking Methods and Food Preparation",
+          "categories": [
+            "daily",
+            "science"
+          ]
+        },
+        {
+          "title": "Recipes and Instructions",
+          "categories": [
+            "daily",
+            "education"
+          ]
+        },
+        {
+          "title": "Taste, Flavour, Texture and Smell",
+          "categories": [
+            "science",
+            "nature",
+            "health"
+          ]
+        },
+        {
+          "title": "Drinks and Beverages",
+          "categories": [
+            "health",
+            "nature",
+            "science"
+          ]
+        },
+        {
+          "title": "Restaurants and Cafés",
+          "categories": [
+            "city",
+            "society",
+            "economy"
+          ]
+        },
+        {
+          "title": "Eating Out",
+          "categories": [
+            "society",
+            "daily",
+            "economy"
+          ]
+        },
+        {
+          "title": "Menus and Ordering Food",
+          "categories": [
+            "economy",
+            "society",
+            "daily"
+          ]
+        },
+        {
+          "title": "Tableware and Dining",
+          "categories": [
+            "daily",
+            "arts",
+            "society"
+          ]
+        },
+        {
+          "title": "Eating Habits and Nutrition",
+          "categories": [
+            "health",
+            "science",
+            "daily"
+          ]
+        },
+        {
+          "title": "Special Diets and Dietary Restrictions",
+          "categories": [
+            "health",
+            "science"
+          ]
+        },
+        {
+          "title": "Food Quantity and Storage",
+          "categories": [
+            "science",
+            "daily",
+            "technology"
+          ]
+        },
+        {
+          "title": "Food Culture and Traditional Dishes",
+          "categories": [
+            "history",
+            "society",
+            "arts"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 11,
+      "topic": "Services",
+      "topic_fa": "خدمات",
+      "subtopics": [
+        {
+          "title": "Asking for Information and Assistance",
+          "categories": [
+            "society",
+            "daily"
+          ]
+        },
+        {
+          "title": "Postal Services and Deliveries",
+          "categories": [
+            "society",
+            "technology",
+            "economy"
+          ]
+        },
+        {
+          "title": "Banking and Financial Services",
+          "categories": [
+            "economy",
+            "technology"
+          ]
+        },
+        {
+          "title": "Shops and Repair Services",
+          "categories": [
+            "economy",
+            "technology",
+            "work"
+          ]
+        },
+        {
+          "title": "Hairdressers and Personal Services",
+          "categories": [
+            "daily",
+            "health",
+            "economy"
+          ]
+        },
+        {
+          "title": "Medical and Emergency Services",
+          "categories": [
+            "health",
+            "society",
+            "government"
+          ]
+        },
+        {
+          "title": "Public Transport Services",
+          "categories": [
+            "travel",
+            "city",
+            "government"
+          ]
+        },
+        {
+          "title": "Hotels and Accommodation Services",
+          "categories": [
+            "travel",
+            "economy",
+            "society"
+          ]
+        },
+        {
+          "title": "Restaurants and Catering Services",
+          "categories": [
+            "economy",
+            "daily",
+            "society"
+          ]
+        },
+        {
+          "title": "Telephone and Communication Services",
+          "categories": [
+            "technology",
+            "media",
+            "society"
+          ]
+        },
+        {
+          "title": "Internet and Digital Services",
+          "categories": [
+            "technology",
+            "media"
+          ]
+        },
+        {
+          "title": "Booking and Reservations",
+          "categories": [
+            "technology",
+            "economy",
+            "daily"
+          ]
+        },
+        {
+          "title": "Forms and Applications",
+          "categories": [
+            "government",
+            "society",
+            "work"
+          ]
+        },
+        {
+          "title": "Official Procedures",
+          "categories": [
+            "government",
+            "society"
+          ]
+        },
+        {
+          "title": "Complaints and Reporting Problems",
+          "categories": [
+            "society",
+            "government",
+            "emotion"
+          ]
+        },
+        {
+          "title": "Customer Service and Support",
+          "categories": [
+            "society",
+            "economy",
+            "work"
+          ]
+        },
+        {
+          "title": "Opening Hours and Availability",
+          "categories": [
+            "daily",
+            "economy",
+            "society"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 12,
+      "topic": "Places",
+      "topic_fa": "مکان‌ها",
+      "subtopics": [
+        {
+          "title": "Types of Places and Locations",
+          "categories": [
+            "city",
+            "nature",
+            "travel"
+          ]
+        },
+        {
+          "title": "Buildings and Public Buildings",
+          "categories": [
+            "city",
+            "society",
+            "history"
+          ]
+        },
+        {
+          "title": "Shops and Commercial Areas",
+          "categories": [
+            "city",
+            "economy"
+          ]
+        },
+        {
+          "title": "Public Facilities and Institutions",
+          "categories": [
+            "city",
+            "government",
+            "society"
+          ]
+        },
+        {
+          "title": "Streets, Roads and Squares",
+          "categories": [
+            "city",
+            "travel"
+          ]
+        },
+        {
+          "title": "Cities, Towns and Villages",
+          "categories": [
+            "city",
+            "history",
+            "society"
+          ]
+        },
+        {
+          "title": "Countryside and Natural Locations",
+          "categories": [
+            "nature",
+            "environment"
+          ]
+        },
+        {
+          "title": "Parks and Gardens",
+          "categories": [
+            "nature",
+            "environment",
+            "city"
+          ]
+        },
+        {
+          "title": "Recreational Areas",
+          "categories": [
+            "nature",
+            "sport",
+            "arts"
+          ]
+        },
+        {
+          "title": "Directions and Routes",
+          "categories": [
+            "travel",
+            "city",
+            "thinking"
+          ]
+        },
+        {
+          "title": "Location and Relative Position",
+          "categories": [
+            "city",
+            "nature",
+            "thinking"
+          ]
+        },
+        {
+          "title": "Maps and Plans",
+          "categories": [
+            "travel",
+            "city",
+            "technology"
+          ]
+        },
+        {
+          "title": "Describing Places",
+          "categories": [
+            "city",
+            "nature",
+            "arts"
+          ]
+        },
+        {
+          "title": "Comparing Places",
+          "categories": [
+            "thinking",
+            "city",
+            "nature"
+          ]
+        },
+        {
+          "title": "Places to Visit and Local Attractions",
+          "categories": [
+            "travel",
+            "history",
+            "arts"
+          ]
+        },
+        {
+          "title": "Public Spaces and Meeting Places",
+          "categories": [
+            "city",
+            "society"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 13,
+      "topic": "Language",
+      "topic_fa": "زبان",
+      "subtopics": [
+        {
+          "title": "Languages Spoken and Understood",
+          "categories": [
+            "education",
+            "society"
+          ]
+        },
+        {
+          "title": "First Language and Additional Languages",
+          "categories": [
+            "education",
+            "society",
+            "history"
+          ]
+        },
+        {
+          "title": "Language Learning and Language Ability",
+          "categories": [
+            "education",
+            "thinking"
+          ]
+        },
+        {
+          "title": "Understanding Meaning",
+          "categories": [
+            "thinking",
+            "education"
+          ]
+        },
+        {
+          "title": "Asking About Meaning",
+          "categories": [
+            "education",
+            "society"
+          ]
+        },
+        {
+          "title": "Spelling and Pronunciation",
+          "categories": [
+            "education",
+            "thinking"
+          ]
+        },
+        {
+          "title": "Letters, Numbers and Symbols",
+          "categories": [
+            "education",
+            "thinking",
+            "science"
+          ]
+        },
+        {
+          "title": "Words, Phrases and Expressions",
+          "categories": [
+            "education",
+            "arts",
+            "society"
+          ]
+        },
+        {
+          "title": "Grammar and Sentence Structure",
+          "categories": [
+            "education",
+            "thinking"
+          ]
+        },
+        {
+          "title": "Formal and Informal Language",
+          "categories": [
+            "society",
+            "education"
+          ]
+        },
+        {
+          "title": "Register and Politeness",
+          "categories": [
+            "society",
+            "emotion"
+          ]
+        },
+        {
+          "title": "Appropriate Language Use",
+          "categories": [
+            "society",
+            "thinking"
+          ]
+        },
+        {
+          "title": "Conversation Strategies",
+          "categories": [
+            "society",
+            "thinking"
+          ]
+        },
+        {
+          "title": "Clarification and Repetition",
+          "categories": [
+            "society",
+            "thinking"
+          ]
+        },
+        {
+          "title": "Translation and Interpretation",
+          "categories": [
+            "education",
+            "society",
+            "media"
+          ]
+        },
+        {
+          "title": "Dictionaries and Language-Learning Resources",
+          "categories": [
+            "education",
+            "technology",
+            "media"
+          ]
+        },
+        {
+          "title": "Communication Difficulties and Misunderstandings",
+          "categories": [
+            "society",
+            "emotion",
+            "thinking"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 14,
+      "topic": "Weather",
+      "topic_fa": "آب‌وهوا",
+      "subtopics": [
+        {
+          "title": "Weather Conditions",
+          "categories": [
+            "nature",
+            "environment",
+            "science"
+          ]
+        },
+        {
+          "title": "Temperature",
+          "categories": [
+            "science",
+            "nature"
+          ]
+        },
+        {
+          "title": "Sun, Clouds and Sky Conditions",
+          "categories": [
+            "nature",
+            "science",
+            "environment"
+          ]
+        },
+        {
+          "title": "Rain and Snow",
+          "categories": [
+            "nature",
+            "environment",
+            "science"
+          ]
+        },
+        {
+          "title": "Wind and Storms",
+          "categories": [
+            "nature",
+            "environment",
+            "science"
+          ]
+        },
+        {
+          "title": "Seasons and Seasonal Changes",
+          "categories": [
+            "nature",
+            "environment",
+            "science"
+          ]
+        },
+        {
+          "title": "Weather Forecasts and Reports",
+          "categories": [
+            "media",
+            "science",
+            "technology"
+          ]
+        },
+        {
+          "title": "Describing the Weather",
+          "categories": [
+            "nature",
+            "science"
+          ]
+        },
+        {
+          "title": "Comparing Weather Conditions",
+          "categories": [
+            "science",
+            "thinking",
+            "nature"
+          ]
+        },
+        {
+          "title": "Weather and Clothing Choices",
+          "categories": [
+            "daily",
+            "nature",
+            "health"
+          ]
+        },
+        {
+          "title": "Weather and Daily Activities",
+          "categories": [
+            "daily",
+            "nature",
+            "sport"
+          ]
+        },
+        {
+          "title": "Extreme Weather",
+          "categories": [
+            "environment",
+            "nature",
+            "science"
+          ]
+        },
+        {
+          "title": "Weather-Related Problems",
+          "categories": [
+            "environment",
+            "daily",
+            "travel"
+          ]
+        },
+        {
+          "title": "Climate and Local Weather Patterns",
+          "categories": [
+            "environment",
+            "nature",
+            "science",
+            "history"
+          ]
+        }
+      ]
+    }
+  ],
+  "sources": [
+    {
+      "title": "CEFR 2001 — Section 4.2: Communication Themes",
+      "url": "https://rm.coe.int/1680459f97"
+    },
+    {
+      "title": "Council of Europe — Guide for Users",
+      "url": "https://rm.coe.int/1680697848"
+    },
+    {
+      "title": "Threshold Level 1990 — Chapter 7: Specific Notions",
+      "url": "https://doi.org/10.1017/CBO9780511667176.009"
+    }
+  ]
+}

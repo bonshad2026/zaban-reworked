@@ -3,7 +3,13 @@ from pathlib import Path
 
 from sqlalchemy import JSON, CheckConstraint, Double, ForeignKey, LargeBinary, String, Text, create_engine, or_, and_
 from sqlalchemy.engine import make_url
-from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship, sessionmaker
+from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship, sessionmaker, validates
+
+from context import CEFR_LEVELS, OXFORD_GRAMMATICAL_ROLES, OXFORD_ITEM_TYPES, OXFORD_SOURCES, VOCABULARY_CATEGORIES
+
+
+def allowed_values(column, values):
+    return f"{column} IN ({', '.join(repr(value) for value in values)})"
 
 default_db = Path(__file__).resolve().parents[1] / "zaban.sqlite3"
 url = make_url(os.getenv("DATABASE_URL", f"sqlite:///{default_db.as_posix()}"))
@@ -20,20 +26,11 @@ class Base(DeclarativeBase):
 class OxfordItem(Base):
     __tablename__ = "oxford_items"
     __table_args__ = (
-        CheckConstraint("item_type IN ('word', 'phrase')", name="ck_lexical_items_type"),
-        CheckConstraint(
-            "grammatical_role IN ('noun', 'verb', 'adjective', 'adverb', 'pronoun', "
-            "'preposition', 'conjunction', 'determiner', 'exclamation', 'number', "
-            "'article', 'indefinite_article', 'definite_article', 'modal_verb', "
-            "'auxiliary_verb', 'linking_verb')",
-            name="ck_lexical_items_grammatical_role",
-        ),
-        CheckConstraint("level IN ('A1', 'A2', 'B1', 'B2', 'C1', 'C2')", name="ck_lexical_items_level"),
-        CheckConstraint(
-            "source IN ('oxford_3000', 'oxford_5000', 'oxford_phrase_list')",
-            name="ck_lexical_items_source",
-        ),
-        CheckConstraint("topic IN ('education', 'daily', 'health', 'society', 'arts', 'travel', 'thinking', 'nature', 'city', 'work', 'emotion', 'economy', 'technology', 'media', 'sport', 'history', 'government', 'science', 'environment')", name="ck_oxford_items_topic"),
+        CheckConstraint(allowed_values("item_type", OXFORD_ITEM_TYPES), name="ck_lexical_items_type"),
+        CheckConstraint(allowed_values("grammatical_role", OXFORD_GRAMMATICAL_ROLES), name="ck_lexical_items_grammatical_role"),
+        CheckConstraint(allowed_values("level", CEFR_LEVELS), name="ck_lexical_items_level"),
+        CheckConstraint(allowed_values("source", OXFORD_SOURCES), name="ck_lexical_items_source"),
+        CheckConstraint(allowed_values("topic", VOCABULARY_CATEGORIES), name="ck_oxford_items_topic"),
     )
 
     id: Mapped[int] = mapped_column(primary_key=True)
@@ -54,6 +51,33 @@ class OxfordItem(Base):
     topic: Mapped[str | None] = mapped_column(String(20))
     note: Mapped[str | None] = mapped_column(Text)
 
+    @validates("topic")
+    def validate_topic(self, key, value):
+        if value is not None and value not in VOCABULARY_CATEGORIES:
+            raise ValueError(f"Unknown vocabulary category: {value}")
+        return value
+
+
+class CommunicationTopic(Base):
+    __tablename__ = "communication_topics"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    title: Mapped[str] = mapped_column(Text)
+    title_fa: Mapped[str] = mapped_column(Text)
+
+
+class CommunicationSubtopic(Base):
+    __tablename__ = "communication_subtopics"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    topic_id: Mapped[int] = mapped_column(ForeignKey("communication_topics.id"), index=True)
+    title: Mapped[str] = mapped_column(Text)
+    categories: Mapped[list[str]] = mapped_column(JSON)
+
+    @validates("categories")
+    def validate_categories(self, key, value):
+        if not isinstance(value, list) or any(category not in VOCABULARY_CATEGORIES for category in value):
+            raise ValueError("Categories must be a list of known vocabulary categories")
+        return value
+
 
 def initialize():
     with engine.begin() as connection:
@@ -73,7 +97,7 @@ def initialize():
             ("oxford_items", "synonyms", "JSON"),
             ("oxford_items", "antonyms", "JSON"),
             ("oxford_items", "learning_tip", "TEXT"),
-            ("oxford_items", "topic", "VARCHAR(20) CHECK (topic IN ('education', 'daily', 'health', 'society', 'arts', 'travel', 'thinking', 'nature', 'city', 'work', 'emotion', 'economy', 'technology', 'media', 'sport', 'history', 'government', 'science', 'environment'))"),
+            ("oxford_items", "topic", f"VARCHAR(20) CHECK ({allowed_values('topic', VOCABULARY_CATEGORIES)})"),
             ("oxford_items", "note", "TEXT"),
             ("users", "language_level", "VARCHAR(2)"),
             ("conversation_sessions", "language_level", "VARCHAR(2)"),

@@ -10,6 +10,7 @@ WORKDIR /app
 COPY backend/requirements.txt ./
 RUN pip install --no-cache-dir -r requirements.txt
 COPY backend/app ./app
+COPY context.py ./context.py
 COPY --from=frontend /app/dist ./web
 ENV DATABASE_URL=sqlite:////data/zaban.sqlite3 \
     ZABAN_INLINE_TRANSCRIPTION=1 \
