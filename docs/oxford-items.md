@@ -8,6 +8,18 @@
 
 ## ساختار جدول
 
+اطلاعات تکمیلی اختیاری در همان جدول نگهداری می‌شوند: `pronunciation_uk` و `pronunciation_us`، آرایه‌های JSON در `senses`، `examples`، `collocations`، `word_family`، `synonyms` و `antonyms`، و متن‌های `learning_tip`، `topic` و `note`. مقدار `topic` به ۱۹ موضوع فایل محدود است. ستون‌های جدید برای ردیف‌های بدون اطلاعات تکمیلی خالی می‌مانند.
+
+برای ورود فایل `download/word-atlas-fa.json` به دیتابیس SQLite موجود، پس از تهیه پشتیبان با SQLite backup API و اجرای بک‌اند، از ریشه پروژه اجرا کنید:
+
+```powershell
+docker compose cp scripts/import_word_atlas.py backend:/tmp/import_word_atlas.py
+docker compose cp download/word-atlas-fa.json backend:/tmp/word-atlas-fa.json
+docker compose exec -T backend python /tmp/import_word_atlas.py /data/zaban.sqlite3 /tmp/word-atlas-fa.json
+```
+
+اسکریپت تطبیق بدون حساسیت به بزرگی حروف و با نقش دستوری را انجام می‌دهد و فقط معنی‌های همان نقش را ثبت می‌کند؛ سطح و منبع آکسفورد را تغییر نمی‌دهد. مثال‌ها و سایر اطلاعات مربوط به کل واژه هستند و ممکن است در چند ردیف نقش دستوری تکرار شوند. موارد بدون تطبیق یا نقش پشتیبانی‌شده وارد نمی‌شوند. اجرای مجدد اطلاعات تکمیلی ردیف‌های تطبیق‌یافته را با محتوای فایل جایگزین می‌کند. دیتابیس تازه خودکار با این فایل پر نمی‌شود. منشأ، مجوز و دقت این داده‌ها قبل از انتشار یا استفاده گسترده باید بررسی شود.
+
 | فیلد | توضیح | مقادیر |
 | --- | --- | --- |
 | `id` | شناسه یکتا | عدد صحیح |

@@ -33,6 +33,7 @@ class OxfordItem(Base):
             "source IN ('oxford_3000', 'oxford_5000', 'oxford_phrase_list')",
             name="ck_lexical_items_source",
         ),
+        CheckConstraint("topic IN ('education', 'daily', 'health', 'society', 'arts', 'travel', 'thinking', 'nature', 'city', 'work', 'emotion', 'economy', 'technology', 'media', 'sport', 'history', 'government', 'science', 'environment')", name="ck_oxford_items_topic"),
     )
 
     id: Mapped[int] = mapped_column(primary_key=True)
@@ -41,6 +42,17 @@ class OxfordItem(Base):
     grammatical_role: Mapped[str | None] = mapped_column(String(20))
     level: Mapped[str | None] = mapped_column(String(2))
     source: Mapped[str] = mapped_column(String(24))
+    pronunciation_uk: Mapped[str | None] = mapped_column(Text)
+    pronunciation_us: Mapped[str | None] = mapped_column(Text)
+    senses: Mapped[list | None] = mapped_column(JSON)
+    examples: Mapped[list | None] = mapped_column(JSON)
+    collocations: Mapped[list | None] = mapped_column(JSON)
+    word_family: Mapped[list | None] = mapped_column(JSON)
+    synonyms: Mapped[list | None] = mapped_column(JSON)
+    antonyms: Mapped[list | None] = mapped_column(JSON)
+    learning_tip: Mapped[str | None] = mapped_column(Text)
+    topic: Mapped[str | None] = mapped_column(String(20))
+    note: Mapped[str | None] = mapped_column(Text)
 
 
 def initialize():
@@ -52,6 +64,17 @@ def initialize():
             connection.exec_driver_sql("BEGIN IMMEDIATE")
         Base.metadata.create_all(connection)
         for table, name, sql_type in (
+            ("oxford_items", "pronunciation_uk", "TEXT"),
+            ("oxford_items", "pronunciation_us", "TEXT"),
+            ("oxford_items", "senses", "JSON"),
+            ("oxford_items", "examples", "JSON"),
+            ("oxford_items", "collocations", "JSON"),
+            ("oxford_items", "word_family", "JSON"),
+            ("oxford_items", "synonyms", "JSON"),
+            ("oxford_items", "antonyms", "JSON"),
+            ("oxford_items", "learning_tip", "TEXT"),
+            ("oxford_items", "topic", "VARCHAR(20) CHECK (topic IN ('education', 'daily', 'health', 'society', 'arts', 'travel', 'thinking', 'nature', 'city', 'work', 'emotion', 'economy', 'technology', 'media', 'sport', 'history', 'government', 'science', 'environment'))"),
+            ("oxford_items", "note", "TEXT"),
             ("users", "language_level", "VARCHAR(2)"),
             ("conversation_sessions", "language_level", "VARCHAR(2)"),
             ("conversation_sessions", "topic", "VARCHAR(120)"),
