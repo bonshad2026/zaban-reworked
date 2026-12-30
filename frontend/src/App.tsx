@@ -1,13 +1,14 @@
 import { useEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import { Evaluations, SessionRoom } from './Sessions';
+import TopicSessions from './TopicSessions';
 import Icon from './Icon';
 import { api } from './api';
 import './style.css';
 
 type User = { username: string; language_level: string | null; language_levels: string[] };
-type Page = 'chat' | 'evaluation' | 'profile';
-const pageTitle: Record<Page, string> = { chat: 'مکالمه', evaluation: 'ارزیابی', profile: 'پروفایل' };
+type Page = 'chat' | 'evaluation' | 'profile' | 'topics';
+const pageTitle: Record<Page, string> = { chat: 'مکالمه', evaluation: 'ارزیابی', profile: 'پروفایل', topics: 'جلسه‌ها' };
 const sidebarMedia = '(min-width: 768px)';
 const wideMedia = '(min-width: 1024px)';
 
@@ -164,6 +165,7 @@ export default function App() {
             {!sidebar && <button className="icon-button" aria-label="بستن منو" onClick={() => drawer.current?.close()}><Icon name="close" /></button>}
           </div>
           <nav aria-label="منوی اصلی">
+            <button aria-label="جلسه‌ها" title={sidebar && compact ? 'جلسه‌ها' : undefined} aria-current={page === 'topics' ? 'page' : undefined} onClick={() => selectPage('topics')}><Icon name="lessons" /><span className="menu-label">جلسه‌ها</span></button>
             <button aria-label="مکالمه" title={sidebar && compact ? 'مکالمه' : undefined} aria-current={page === 'chat' ? 'page' : undefined} onClick={() => selectPage('chat')}><Icon name="chat" /><span className="menu-label">مکالمه</span></button>
             <button aria-label="ارزیابی" title={sidebar && compact ? 'ارزیابی' : undefined} aria-current={page === 'evaluation' ? 'page' : undefined} onClick={() => selectPage('evaluation')}><Icon name="chart" /><span className="menu-label">ارزیابی</span></button>
             <button aria-label="پروفایل" title={sidebar && compact ? 'پروفایل' : undefined} aria-current={page === 'profile' ? 'page' : undefined} onClick={() => selectPage('profile')}><Icon name="user" /><span className="menu-label">پروفایل</span></button>
@@ -191,6 +193,7 @@ export default function App() {
           {page === 'chat' ? <SessionRoom key={reviewId ?? 'current'} reviewId={reviewId} back={() => selectPage('evaluation')}
             openProfile={() => selectPage('profile')} />
             : page === 'evaluation' ? <Evaluations open={id => { setReviewId(id); setPage('chat'); }} />
+            : page === 'topics' ? <TopicSessions />
             : <Profile user={user} onSave={setUser} />}
         </div>
       </div>

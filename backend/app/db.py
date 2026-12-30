@@ -70,6 +70,7 @@ class CommunicationSubtopic(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     topic_id: Mapped[int] = mapped_column(ForeignKey("communication_topics.id"), index=True)
     title: Mapped[str] = mapped_column(Text)
+    title_fa: Mapped[str | None] = mapped_column(Text)
     categories: Mapped[list[str]] = mapped_column(JSON)
 
     @validates("categories")
@@ -88,6 +89,7 @@ def initialize():
             connection.exec_driver_sql("BEGIN IMMEDIATE")
         Base.metadata.create_all(connection)
         for table, name, sql_type in (
+            ("communication_subtopics", "title_fa", "TEXT"),
             ("oxford_items", "pronunciation_uk", "TEXT"),
             ("oxford_items", "pronunciation_us", "TEXT"),
             ("oxford_items", "senses", "JSON"),
@@ -120,6 +122,12 @@ class User(Base):
     username: Mapped[str] = mapped_column(String(80), unique=True)
     password_hash: Mapped[str] = mapped_column(String(255))
     language_level: Mapped[str | None] = mapped_column(String(2))
+
+
+class CommunicationProgress(Base):
+    __tablename__ = "communication_progress"
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), primary_key=True)
+    subtopic_id: Mapped[int] = mapped_column(ForeignKey("communication_subtopics.id"), primary_key=True)
 
 
 class LoginSession(Base):

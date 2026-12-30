@@ -16,7 +16,7 @@ from sqlalchemy import select, update
 from sqlalchemy.orm import Session as OrmSession, object_session
 
 
-from .db import AIReply, ConversationSession, ConversationVoiceClock, LoginSession, Message, ReplySpeech, Session, SessionMessage, Transcription, User
+from .db import AIReply, CommunicationProgress, CommunicationSubtopic, CommunicationTopic, ConversationSession, ConversationVoiceClock, LoginSession, Message, ReplySpeech, Session, SessionMessage, Transcription, User
 from .speech import decode_audio
 from .evaluation import closing_reply_pending
 from .levels import Level
@@ -109,6 +109,18 @@ def login(body: Login, request: Request, response: Response, db: DB):
 @router.get("/me")
 def me(user: CurrentUser):
     return show_profile(user)
+
+
+@router.get("/communication-topics")
+def communication_topics(user: CurrentUser, db: DB):
+    topics = db.scalars(select(CommunicationTopic).order_by(CommunicationTopic.id)).all()
+    subtopics = db.scalars(select(CommunicationSubtopic).order_by(CommunicationSubtopic.id)).all()
+    completed = set(db.scalars(select(CommunicationProgress.subtopic_id).where(CommunicationProgress.user_id == user.id)))
+    grouped = {topic.id: [] for topic in topics}
+    for subtopic in subtopics:
+        if subtopic.topic_id in grouped:
+            grouped[subtopic.topic_id].append({"id": subtopic.id, "title": subtopic.title, "title_fa": subtopic.title_fa, "completed": subtopic.id in completed})
+    return [{"id": topic.id, "title": topic.title, "title_fa": topic.title_fa, "subtopics": grouped[topic.id]} for topic in topics]
 
 
 @router.patch("/me")

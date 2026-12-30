@@ -4,6 +4,7 @@ const paths = {
   close: 'm6 6 12 12M18 6 6 18',
   chat: 'M20 11a8 8 0 0 1-8 8H4l2-4a8 8 0 1 1 14-4ZM9 10h6m-6 4h4',
   chart: 'M4 4v16h16M8 15v-3m4 3V8m4 7V5',
+  lessons: 'M4 5h16v14H4zM8 9h8M8 13h8M8 17h5',
   user: 'M20 21a8 8 0 0 0-16 0m12-14a4 4 0 1 1-8 0 4 4 0 0 1 8 0Z',
   lock: 'M7 10V7a5 5 0 0 1 10 0v3M5 10h14v11H5zM12 14v3',
   logout: 'M10 5H4v14h6m4-11 4 4-4 4m-5-4h9',
