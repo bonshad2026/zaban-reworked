@@ -130,7 +130,10 @@ def new_vocabulary(user: CurrentUser, db: DB, count: int = Query(default=10, ge=
         raise HTTPException(400, "Set a language level first")
     words = select_new_words(db, user, count)
     return [{"id": word.id, "value": word.value, "grammatical_role": word.grammatical_role,
-             "level": word.level, "topic": word.topic} for word in words]
+             "level": word.level, "topic": word.topic,
+             "pronunciation_uk": word.pronunciation_uk, "pronunciation_us": word.pronunciation_us,
+             "senses": word.senses}
+            for word in words]
 
 
 @router.post("/vocabulary/{word_id}/seen", status_code=204)
