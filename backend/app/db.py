@@ -1,7 +1,8 @@
 import os
+from datetime import datetime
 from pathlib import Path
 
-from sqlalchemy import JSON, CheckConstraint, Double, ForeignKey, LargeBinary, String, Text, create_engine, or_, and_
+from sqlalchemy import JSON, CheckConstraint, DateTime, Double, ForeignKey, LargeBinary, String, Text, create_engine, func, or_, and_
 from sqlalchemy.engine import make_url
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship, sessionmaker, validates
 
@@ -122,6 +123,23 @@ class User(Base):
     username: Mapped[str] = mapped_column(String(80), unique=True)
     password_hash: Mapped[str] = mapped_column(String(255))
     language_level: Mapped[str | None] = mapped_column(String(2))
+
+
+class UserVocabulary(Base):
+    __tablename__ = "user_vocabulary"
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), primary_key=True)
+    oxford_item_id: Mapped[int] = mapped_column(ForeignKey("oxford_items.id"), primary_key=True)
+    status: Mapped[str] = mapped_column(String(20), server_default="new")
+    first_seen_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.current_timestamp())
+
+
+class UserVocabularySelection(Base):
+    __tablename__ = "user_vocabulary_selection"
+    __table_args__ = (
+        CheckConstraint(allowed_values("last_topic", VOCABULARY_CATEGORIES), name="ck_user_vocabulary_selection_topic"),
+    )
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), primary_key=True)
+    last_topic: Mapped[str] = mapped_column(String(20))
 
 
 class CommunicationProgress(Base):

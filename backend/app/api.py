@@ -16,11 +16,12 @@ from sqlalchemy import select, update
 from sqlalchemy.orm import Session as OrmSession, object_session
 
 
-from .db import AIReply, CommunicationProgress, CommunicationSubtopic, CommunicationTopic, ConversationSession, ConversationVoiceClock, LoginSession, Message, ReplySpeech, Session, SessionMessage, Transcription, User
+from .db import AIReply, CommunicationProgress, CommunicationSubtopic, CommunicationTopic, ConversationSession, ConversationVoiceClock, LoginSession, Message, OxfordItem, ReplySpeech, Session, SessionMessage, Transcription, User
 from .speech import decode_audio
 from .evaluation import closing_reply_pending
 from .levels import Level
 from .tts import media_type as reply_audio_type
+from .vocabulary import mark_word_seen, select_new_words
 
 router = APIRouter(prefix="/api")
 passwords = PasswordHash.recommended()
@@ -121,6 +122,25 @@ def communication_topics(user: CurrentUser, db: DB):
         if subtopic.topic_id in grouped:
             grouped[subtopic.topic_id].append({"id": subtopic.id, "title": subtopic.title, "title_fa": subtopic.title_fa, "completed": subtopic.id in completed})
     return [{"id": topic.id, "title": topic.title, "title_fa": topic.title_fa, "subtopics": grouped[topic.id]} for topic in topics]
+
+
+@router.get("/vocabulary/new")
+def new_vocabulary(user: CurrentUser, db: DB, count: int = Query(default=10, ge=1, le=100)):
+    if not user.language_level:
+        raise HTTPException(400, "Set a language level first")
+    words = select_new_words(db, user, count)
+    return [{"id": word.id, "value": word.value, "grammatical_role": word.grammatical_role,
+             "level": word.level, "topic": word.topic} for word in words]
+
+
+@router.post("/vocabulary/{word_id}/seen", status_code=204)
+def vocabulary_seen(word_id: int, user: CurrentUser, db: DB):
+    if not user.language_level:
+        raise HTTPException(400, "Set a language level first")
+    word = db.get(OxfordItem, word_id)
+    if word is None or word.item_type != "word" or word.level != user.language_level or word.topic is None:
+        raise HTTPException(404, "Word not found for the current level")
+    mark_word_seen(db, user, word)
 
 
 @router.patch("/me")
